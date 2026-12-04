@@ -1,26 +1,168 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Dark Charcoal & Print Craft Canvas */
+  --canvas-dark: #0b0d0e;
+  --canvas-charcoal: #121516;
+  --canvas-elevated: #171b1d;
+  --ink-silver: #d8dce0;
+  --ink-slate: #8e959c;
+
+  /* Warm Paper Gallery & Case Study Surfaces */
+  --paper-warm: #f7f5f0;
+  --paper-white: #ffffff;
+  --paper-border: #e5e0d5;
+  --ink-charcoal: #111315;
+  --ink-muted: #525960;
+
+  /* Signature Chartreuse / Lime-Yellow Primary Accent & Stepped Spectrum */
+  --palette-lime: #c8e64b;
+  --palette-lime-hover: #d4ef5e;
+  --palette-sage-lime: #b1d46d;
+  --palette-mint: #94c97f;
+  --palette-seafoam: #78bb97;
+  --palette-teal: #5aa1ad;
+  --palette-cerulean: #3395c1;
+  --palette-cobalt: #377bbf;
+
+  /* Focal Primary Chartreuse Highlight */
+  --accent-electric: #c8e64b;
+
+  /* Semantic Shadcn Tokens */
+  --background: #0b0d0e;
+  --foreground: #eaecef;
+  --card: #121516;
+  --card-foreground: #eaecef;
+  --popover: #15181a;
+  --popover-foreground: #eaecef;
+  --primary: #c8e64b;
+  --primary-foreground: #0b0d0e;
+  --secondary: #1b2022;
+  --secondary-foreground: #eaecef;
+  --muted: #1b2022;
+  --muted-foreground: #8e959c;
+  --accent: #c8e64b;
+  --accent-foreground: #0b0d0e;
+  --border: rgba(234, 236, 239, 0.12);
+  --input: rgba(234, 236, 239, 0.16);
+  --ring: #c8e64b;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas-dark: var(--canvas-dark);
+  --color-canvas-charcoal: var(--canvas-charcoal);
+  --color-canvas-elevated: var(--canvas-elevated);
+  --color-ink-silver: var(--ink-silver);
+  --color-ink-slate: var(--ink-slate);
+  --color-paper-warm: var(--paper-warm);
+  --color-paper-white: var(--paper-white);
+  --color-paper-border: var(--paper-border);
+  --color-ink-charcoal: var(--ink-charcoal);
+  --color-ink-muted: var(--ink-muted);
+  --color-palette-lime: var(--palette-lime);
+  --color-palette-sage-lime: var(--palette-sage-lime);
+  --color-palette-mint: var(--palette-mint);
+  --color-palette-seafoam: var(--palette-seafoam);
+  --color-palette-teal: var(--palette-teal);
+  --color-palette-cerulean: var(--palette-cerulean);
+  --color-palette-cobalt: var(--palette-cobalt);
+  --color-accent-electric: var(--accent-electric);
+  --font-sans: var(--font-plus-jakarta);
+  --font-serif: var(--font-serif);
+  --font-display: var(--font-syne);
+  --font-mono: var(--font-jetbrains-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--canvas-dark);
+  color: var(--ink-silver);
+  font-family: var(--font-plus-jakarta), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Subtle rotogravure ink-grain overlay */
+.bg-print-grain {
+  position: relative;
+}
+
+.bg-print-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  z-index: 1;
+}
+
+.bg-paper-grain {
+  position: relative;
+}
+
+.bg-paper-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  z-index: 1;
+}
+
+/* Stepped spectrum gradient utilities */
+.bg-spectrum-gradient {
+  background: linear-gradient(
+    90deg,
+    #cddf54 0%,
+    #b1d46d 16%,
+    #94c97f 33%,
+    #78bb97 50%,
+    #5aa1ad 67%,
+    #3395c1 84%,
+    #377bbf 100%
+  );
+}
+
+.text-spectrum-gradient {
+  background: linear-gradient(
+    95deg,
+    #cddf54 0%,
+    #94c97f 40%,
+    #5aa1ad 70%,
+    #3395c1 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Subtle halftone / cylinder dot grid */
+.bg-cylinder-grid {
+  background-image: radial-gradient(
+    rgba(216, 220, 224, 0.09) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0d0e;
+}
+::-webkit-scrollbar-thumb {
+  background: #272d31;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #5aa1ad;
 }

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680">
+    <rect width="900" height="680" fill="#F7F5F0"/>
+    
+      <rect x="195" y="125" width="510" height="410" rx="26" fill="#121516"/>
+      <g transform="translate(450,295)">
+        <circle cx="-48" cy="0" r="64" fill="none" stroke="#CDDF54" stroke-width="14"/>
+        <circle cx="48" cy="0" r="64" fill="none" stroke="#5AA1AD" stroke-width="14"/>
+        <line x1="-110" y1="64" x2="110" y2="-64" stroke="#FFFFFF" stroke-width="6"/>
+      </g>
+      <text x="450" y="455" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="28" letter-spacing="6" fill="#D8DCE0">KAGOJ</text>
+      <text x="450" y="482" text-anchor="middle" font-family="monospace" font-size="11" fill="#CDDF54">PRINT & PACKAGING PRESS</text>
+    
+    <rect x="44" y="636" width="16" height="8" rx="1.5" fill="#CDDF54" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="62" y="636" width="16" height="8" rx="1.5" fill="#B1D46D" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="80" y="636" width="16" height="8" rx="1.5" fill="#94C97F" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="98" y="636" width="16" height="8" rx="1.5" fill="#78BB97" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="116" y="636" width="16" height="8" rx="1.5" fill="#5AA1AD" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="134" y="636" width="16" height="8" rx="1.5" fill="#3395C1" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="152" y="636" width="16" height="8" rx="1.5" fill="#377BBF" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/>
+    <text x="856" y="644" text-anchor="end" font-family="monospace" font-size="11" fill="#525960">MOCKUP // KAGOJ</text>
+  </svg>

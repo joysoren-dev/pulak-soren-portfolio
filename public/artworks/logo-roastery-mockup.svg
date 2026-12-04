@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680">
+    <rect width="900" height="680" fill="#F7F5F0"/>
+    
+      <rect x="195" y="125" width="510" height="410" rx="26" fill="#181A18"/>
+      <circle cx="450" cy="285" r="95" fill="none" stroke="#B1D46D" stroke-width="8" stroke-dasharray="48 12"/>
+      <path d="M450,220 C485,250 485,320 450,350 C415,320 415,250 450,220 Z" fill="#B1D46D"/>
+      <text x="450" y="450" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="26" letter-spacing="4" fill="#F7F5F0">DHAKA ROAST</text>
+      <text x="450" y="476" text-anchor="middle" font-family="monospace" font-size="11" fill="#B1D46D">SPECIALTY COFFEE COLLECTIVE</text>
+    
+    <rect x="44" y="636" width="16" height="8" rx="1.5" fill="#CDDF54" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="62" y="636" width="16" height="8" rx="1.5" fill="#B1D46D" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="80" y="636" width="16" height="8" rx="1.5" fill="#94C97F" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="98" y="636" width="16" height="8" rx="1.5" fill="#78BB97" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="116" y="636" width="16" height="8" rx="1.5" fill="#5AA1AD" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="134" y="636" width="16" height="8" rx="1.5" fill="#3395C1" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="152" y="636" width="16" height="8" rx="1.5" fill="#377BBF" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/>
+    <text x="856" y="644" text-anchor="end" font-family="monospace" font-size="11" fill="#525960">MOCKUP // DHAKA ROAST</text>
+  </svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680">
+    <rect width="900" height="680" fill="#F7F5F0"/>
+    
+      <rect x="235" y="75" width="430" height="515" fill="#121516" stroke="#CDDF54" stroke-width="2"/>
+      <polygon points="450,145 575,230 545,360 450,400 355,360 325,230" fill="#CDDF54"/><polygon points="450,159 561,238 535,354 450,388 365,354 339,238" fill="#B1D46D"/><polygon points="450,173 547,246 525,348 450,376 375,348 353,246" fill="#94C97F"/><polygon points="450,187 533,254 515,342 450,364 385,342 367,254" fill="#78BB97"/><polygon points="450,201 519,262 505,336 450,352 395,336 381,262" fill="#5AA1AD"/><polygon points="450,215 505,270 495,330 450,340 405,330 395,270" fill="#3395C1"/><polygon points="450,229 491,278 485,324 450,328 415,324 409,278" fill="#377BBF"/>
+      <text x="450" y="480" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="28" fill="#D8DCE0">SPECIMEN 01</text>
+      <text x="450" y="510" text-anchor="middle" font-family="monospace" font-size="11" fill="#CDDF54">ROTOGRAVURE CALIBRATION</text>
+    
+    <rect x="44" y="636" width="16" height="8" rx="1.5" fill="#CDDF54" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="62" y="636" width="16" height="8" rx="1.5" fill="#B1D46D" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="80" y="636" width="16" height="8" rx="1.5" fill="#94C97F" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="98" y="636" width="16" height="8" rx="1.5" fill="#78BB97" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="116" y="636" width="16" height="8" rx="1.5" fill="#5AA1AD" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="134" y="636" width="16" height="8" rx="1.5" fill="#3395C1" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="152" y="636" width="16" height="8" rx="1.5" fill="#377BBF" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/>
+    <text x="856" y="644" text-anchor="end" font-family="monospace" font-size="11" fill="#525960">MOCKUP // SPECIMEN 01</text>
+  </svg>

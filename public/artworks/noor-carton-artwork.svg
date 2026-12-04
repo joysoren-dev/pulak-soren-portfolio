@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680">
+  <rect width="900" height="680" fill="#FFFFFF"/>
+  <!-- Folding Carton CAD Dieline -->
+  <g stroke="#FF0080" stroke-width="1.6" fill="none">
+    <rect x="130" y="160" width="150" height="340"/>
+    <rect x="280" y="160" width="150" height="340"/>
+    <rect x="430" y="160" width="150" height="340"/>
+    <rect x="580" y="160" width="150" height="340"/>
+    <path d="M130,160 L150,95 L260,95 L280,160"/>
+    <path d="M430,500 L450,575 L560,575 L580,500"/>
+    <polygon points="730,175 765,195 765,485 730,505"/>
+  </g>
+  <!-- Window Cutout -->
+  <rect x="310" y="220" width="90" height="165" rx="45" fill="#94C97F" fill-opacity="0.22" stroke="#111315" stroke-width="1.5"/>
+  <text x="355" y="305" text-anchor="middle" font-family="monospace" font-size="10" fill="#111315">WINDOW CUT</text>
+  <text x="450" y="65" text-anchor="middle" font-family="monospace" font-size="12" fill="#111315">CARTON CAD DIELINE // CUT = MAGENTA • CREASE = DASHED</text>
+  <rect x="130" y="622" width="16" height="8" rx="1.5" fill="#CDDF54" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="148" y="622" width="16" height="8" rx="1.5" fill="#B1D46D" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="166" y="622" width="16" height="8" rx="1.5" fill="#94C97F" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="184" y="622" width="16" height="8" rx="1.5" fill="#78BB97" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="202" y="622" width="16" height="8" rx="1.5" fill="#5AA1AD" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="220" y="622" width="16" height="8" rx="1.5" fill="#3395C1" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="238" y="622" width="16" height="8" rx="1.5" fill="#377BBF" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/>
+</svg>

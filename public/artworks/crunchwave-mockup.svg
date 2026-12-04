@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680">
+  <defs>
+    <linearGradient id="cwBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7F5F0"/>
+      <stop offset="100%" stop-color="#E4EEF2"/>
+    </linearGradient>
+    <linearGradient id="cwPack" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0E2235"/>
+      <stop offset="55%" stop-color="#194B6B"/>
+      <stop offset="100%" stop-color="#3395C1"/>
+    </linearGradient>
+    <filter id="sh2" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#0B0D0E" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+  <rect width="900" height="680" fill="url(#cwBg)"/>
+  <!-- Left secondary pack -->
+  <g transform="translate(135,130) rotate(-7)" filter="url(#sh2)">
+    <rect x="0" y="0" width="230" height="410" rx="18" fill="#182B1E"/>
+    <rect x="0" y="0" width="230" height="18" fill="#94C97F"/>
+    <rect x="0" y="392" width="230" height="18" fill="#94C97F"/>
+    <polygon points="0,150 230,90 230,210 0,270" fill="#CDDF54"/>
+    <text x="115" y="178" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="22" fill="#0B0D0E">SOUR CREAM</text>
+    <text x="115" y="315" text-anchor="middle" font-family="monospace" font-size="11" fill="#D8DCE0">BOPP 25µm</text>
+  </g>
+  <!-- Center Hero Pillow Pack -->
+  <g transform="translate(320,85)" filter="url(#sh2)">
+    <rect x="0" y="0" width="270" height="475" rx="22" fill="url(#cwPack)"/>
+    <!-- Crimp seals -->
+    <rect x="0" y="0" width="270" height="22" rx="4" fill="#0B0D0E"/>
+    <rect x="0" y="453" width="270" height="22" rx="4" fill="#0B0D0E"/>
+    <!-- Diagonal energy ribbon -->
+    <polygon points="0,165 270,95 270,225 0,295" fill="#CDDF54"/>
+    <polygon points="0,285 270,215 270,242 0,312" fill="#78BB97"/>
+    <text x="135" y="185" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="30" fill="#0B0D0E">CRUNCH</text>
+    <text x="135" y="216" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="24" fill="#377BBF">WAVE</text>
+    <!-- Crisp circles -->
+    <circle cx="95" cy="360" r="34" fill="#CDDF54" opacity="0.9"/>
+    <circle cx="150" cy="348" r="38" fill="#FBBF24" opacity="0.92"/>
+    <circle cx="185" cy="378" r="28" fill="#F59E0B" opacity="0.88"/>
+    <text x="135" y="432" text-anchor="middle" font-family="monospace" font-size="11" fill="#FFFFFF">SEA SALT &amp; LIME • 75g</text>
+  </g>
+  <!-- Right secondary pack -->
+  <g transform="translate(565,138) rotate(7)" filter="url(#sh2)">
+    <rect x="0" y="0" width="225" height="400" rx="18" fill="#1D2238"/>
+    <polygon points="0,150 225,95 225,205 0,260" fill="#5AA1AD"/>
+    <text x="112" y="182" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="20" fill="#FFFFFF">CHILI LIME</text>
+  </g>
+  <rect x="44" y="636" width="16" height="8" rx="1.5" fill="#CDDF54" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="62" y="636" width="16" height="8" rx="1.5" fill="#B1D46D" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="80" y="636" width="16" height="8" rx="1.5" fill="#94C97F" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="98" y="636" width="16" height="8" rx="1.5" fill="#78BB97" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="116" y="636" width="16" height="8" rx="1.5" fill="#5AA1AD" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="134" y="636" width="16" height="8" rx="1.5" fill="#3395C1" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/><rect x="152" y="636" width="16" height="8" rx="1.5" fill="#377BBF" stroke="#111315" stroke-opacity="0.15" stroke-width="0.6"/>
+  <text x="856" y="644" text-anchor="end" font-family="monospace" font-size="11" fill="#525960">VFFS PILLOW PACK • PEARLIZED BOPP</text>
+</svg>
