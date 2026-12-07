@@ -2,61 +2,79 @@
 
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { getCategoryBySlug } from "@/data/categories";
+import {
+  PROJECT_CATEGORIES,
+  type PortfolioProjectDTO,
+  type ProfileDTO,
+  type ProjectCategory,
+} from "@/types/portfolio";
 import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/HeroSection";
 import { WorkExplorer } from "@/components/WorkExplorer";
-import { PrintCraftSpotlight } from "@/components/PrintCraftSpotlight";
-import { AboutPoster } from "@/components/AboutPoster";
+import { CraftAndPrintSection } from "@/components/CraftAndPrintSection";
+import { ServicesSection } from "@/components/ServicesSection";
+import { AboutSection } from "@/components/AboutSection";
 import { ContactSection } from "@/components/ContactSection";
 import { Footer } from "@/components/Footer";
-import { FloatingHireBar } from "@/components/FloatingHireBar";
+import { WhatsAppFloatingButton } from "@/components/WhatsAppFloatingButton";
 
 function CategoryQuerySync({
   onSync,
 }: {
-  onSync: (slug: string) => void;
+  onSync: (cat: "All" | ProjectCategory) => void;
 }) {
   const searchParams = useSearchParams();
 
   useEffect(() => {
     const param = searchParams.get("category");
-    if (param && getCategoryBySlug(param)) {
-      onSync(param);
+    if (param && (PROJECT_CATEGORIES as string[]).includes(param)) {
+      onSync(param as ProjectCategory);
     }
   }, [searchParams, onSync]);
 
   return null;
 }
 
-export function PortfolioShell() {
-  const [activeCategory, setActiveCategory] = useState<string>("all");
+interface PortfolioShellProps {
+  profile: ProfileDTO;
+  projects: PortfolioProjectDTO[];
+}
+
+export function PortfolioShell({ profile, projects }: PortfolioShellProps) {
+  const [activeCategory, setActiveCategory] = useState<
+    "All" | ProjectCategory
+  >("All");
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col bg-[var(--studio-bg)]">
       <Suspense fallback={null}>
         <CategoryQuerySync onSync={setActiveCategory} />
       </Suspense>
 
       <Navbar
+        cvUrl={profile.cvUrl}
         activeCategory={activeCategory}
         onSelectCategory={setActiveCategory}
       />
 
       <main className="flex-1">
-        <HeroSection />
+        <HeroSection profile={profile} projects={projects} />
         <WorkExplorer
+          projects={projects}
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
         />
-        <PrintCraftSpotlight />
-        <AboutPoster />
-        <ContactSection />
+        <CraftAndPrintSection />
+        <ServicesSection services={profile.services} />
+        <AboutSection profile={profile} />
+        <ContactSection profile={profile} />
       </main>
 
-      <Footer />
-      <FloatingHireBar />
+      <Footer profile={profile} />
+      <WhatsAppFloatingButton
+        whatsapp={profile.whatsapp}
+        designerName={profile.name}
+      />
     </div>
   );
 }
-

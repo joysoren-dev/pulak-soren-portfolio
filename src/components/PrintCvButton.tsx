@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 export function PrintCvButton() {
   return (
     <Button
-      variant="paper"
       size="sm"
       onClick={() => window.print()}
       className="print:hidden"
@@ -17,4 +16,3 @@ export function PrintCvButton() {
     </Button>
   );
 }
-

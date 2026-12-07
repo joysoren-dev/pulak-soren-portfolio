@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720">
+  <defs>
+    <linearGradient id="studioBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1A1D26"/>
+      <stop offset="55%" stop-color="#13161D"/>
+      <stop offset="100%" stop-color="#0D0F14"/>
+    </linearGradient>
+    <radialGradient id="amberAura" cx="50%" cy="38%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.32"/>
+      <stop offset="55%" stop-color="#06B6D4" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0D0F14" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="jacketGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#272B36"/>
+      <stop offset="100%" stop-color="#14171F"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="720" fill="url(#studioBg)"/>
+  <rect width="600" height="720" fill="url(#amberAura)"/>
+  <!-- CMYK Studio Registration Backdrop -->
+  <circle cx="300" cy="270" r="185" fill="none" stroke="#F59E0B" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <circle cx="300" cy="270" r="150" fill="none" stroke="#06B6D4" stroke-opacity="0.35" stroke-width="1.5"/>
+  <!-- Corner Registration Crosshairs -->
+  <g stroke="#FCD34D" stroke-opacity="0.55" stroke-width="1.2" fill="none">
+    <circle cx="44" cy="44" r="9"/><line x1="28" y1="44" x2="60" y2="44"/><line x1="44" y1="28" x2="44" y2="60"/>
+    <circle cx="556" cy="44" r="9"/><line x1="540" y1="44" x2="572" y2="44"/><line x1="556" y1="28" x2="556" y2="60"/>
+  </g>
+  <!-- Studio Portrait Illustration -->
+  <g transform="translate(300,360)">
+    <!-- Shoulders & Blazer -->
+    <path d="M-175,360 C-170,210 -115,155 0,155 C115,155 170,210 175,360 Z" fill="url(#jacketGrad)"/>
+    <path d="M-42,158 L0,248 L42,158 Z" fill="#F4F4F6"/>
+    <polygon points="-8,185 8,185 11,265 0,282 -11,265" fill="#F59E0B"/>
+    <!-- Neck -->
+    <rect x="-32" y="88" width="64" height="82" rx="26" fill="#C99672"/>
+    <!-- Face -->
+    <path d="M-74,-12 C-74,-92 74,-92 74,-12 C74,62 46,112 0,112 C-46,112 -74,62 -74,-12 Z" fill="#D4A37E"/>
+    <!-- Hair -->
+    <path d="M-78,-16 C-82,-96 -36,-126 8,-126 C56,-126 84,-86 78,-18 C62,-54 24,-66 -14,-62 C-52,-58 -68,-38 -78,-16 Z" fill="#14161D"/>
+    <!-- Eyewear -->
+    <g stroke="#14161D" stroke-width="5" fill="rgba(6,182,212,0.08)">
+      <rect x="-58" y="-14" width="46" height="30" rx="8"/>
+      <rect x="12" y="-14" width="46" height="30" rx="8"/>
+      <line x1="-12" y1="0" x2="12" y2="0"/>
+    </g>
+    <!-- Subtle Warm Smile -->
+    <path d="M-20,56 Q0,69 20,56" fill="none" stroke="#8C593B" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <!-- Bottom CMYK Studio Tag -->
+  <rect x="38" y="646" width="524" height="44" rx="22" fill="#0D0F14" fill-opacity="0.88" stroke="#F59E0B" stroke-opacity="0.35"/>
+  <circle cx="66" cy="668" r="5" fill="#06B6D4"/>
+  <circle cx="82" cy="668" r="5" fill="#EC4899"/>
+  <circle cx="98" cy="668" r="5" fill="#F59E0B"/>
+  <text x="120" y="673" font-family="monospace" font-size="13" fill="#F4F4F6">PULAK SOREN • SENIOR PACKAGING DESIGNER</text>
+</svg>

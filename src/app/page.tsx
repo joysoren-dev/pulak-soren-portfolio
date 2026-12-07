@@ -1,5 +1,9 @@
+import { getPortfolioData } from "@/lib/db/seed";
 import { PortfolioShell } from "@/components/PortfolioShell";
 
-export default function HomePage() {
-  return <PortfolioShell />;
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const { profile, projects } = await getPortfolioData();
+  return <PortfolioShell profile={profile} projects={projects} />;
 }

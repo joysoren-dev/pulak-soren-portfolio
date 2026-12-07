@@ -8,21 +8,14 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default:
-          "border-[#C8E64B]/35 bg-[#C8E64B]/12 text-[#C8E64B]",
-        electric:
-          "border-[#C8E64B]/40 bg-[#C8E64B]/10 text-[#C8E64B]",
-        teal:
-          "border-palette-teal/40 bg-palette-teal/15 text-palette-mint",
-        cobalt:
-          "border-palette-cerulean/40 bg-palette-cobalt/15 text-palette-cerulean",
-        darkMuted:
-          "border-white/12 bg-white/5 text-ink-slate",
-        paper:
-          "border-ink-charcoal/15 bg-paper-white text-ink-charcoal",
-        paperAccent:
-          "border-palette-cobalt/30 bg-palette-cerulean/10 text-palette-cobalt",
-        paperLime:
-          "border-ink-charcoal/15 bg-palette-lime/40 text-ink-charcoal",
+          "border-[#F59E0B]/45 bg-[#F59E0B]/12 text-[#D97706] dark:text-[#FCD34D]",
+        cyan: "border-[#06B6D4]/45 bg-[#06B6D4]/12 text-[#0891B2] dark:text-[#22D3EE]",
+        coral:
+          "border-[#F43F5E]/40 bg-[#F43F5E]/12 text-[#E11D48] dark:text-[#FB7185]",
+        muted:
+          "border-[var(--studio-border)] bg-[var(--studio-elevated)] text-[var(--studio-muted)]",
+        success:
+          "border-emerald-500/40 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
       },
     },
     defaultVariants: {
@@ -42,4 +35,3 @@ function Badge({ className, variant, ...props }: BadgeProps) {
 }
 
 export { Badge, badgeVariants };
-

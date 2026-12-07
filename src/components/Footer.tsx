@@ -1,55 +1,55 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
-import { SteppedEmblem } from "@/components/SteppedEmblem";
-import { DESIGNER_PROFILE } from "@/data/profile";
+import { motion } from "framer-motion";
+import type { ProfileDTO } from "@/types/portfolio";
 
-export function Footer() {
+interface FooterProps {
+  profile: ProfileDTO;
+}
+
+export function Footer({ profile }: FooterProps) {
   return (
-    <footer className="bg-canvas-dark text-ink-slate">
-      {/* Signature 7-step spectrum hairline */}
-      <div className="h-1 w-full bg-spectrum-gradient" />
-
+    <footer className="bg-[var(--studio-surface)] text-[var(--studio-muted)] transition-colors">
+      <div className="h-1 w-full bg-cmyk-bar" />
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <SteppedEmblem size={30} />
-            <div>
-              <div className="font-[family-name:var(--font-syne)] text-sm font-bold text-ink-silver">
-                Pulak Soren
-              </div>
-              <div className="font-mono text-[11px] text-ink-slate">
-                Rotogravure, Print &amp; Packaging Specialist • {DESIGNER_PROFILE.location}
-              </div>
+          <div>
+            <div className="font-[family-name:var(--font-syne)] text-base font-bold text-[var(--studio-text)]">
+              {profile.name}
+            </div>
+            <div className="font-mono text-xs text-[var(--studio-muted)]">
+              {profile.title} • {profile.location}
             </div>
           </div>
 
           <nav className="flex flex-wrap items-center gap-5 text-xs font-medium">
-            <Link href="/#work" className="hover:text-palette-lime transition-colors">
-              Work
-            </Link>
-            <Link href="/#craft" className="hover:text-palette-lime transition-colors">
-              Craft &amp; Print
-            </Link>
-            <Link href="/#about" className="hover:text-palette-lime transition-colors">
-              About
-            </Link>
-            <Link href="/cv" className="hover:text-palette-lime transition-colors">
-              CV
-            </Link>
-            <Link href="/#contact" className="hover:text-palette-lime transition-colors">
-              Hire / Inquire
-            </Link>
+            {[
+              { label: "Work", href: "/#work" },
+              { label: "Craft & Print", href: "/#craft" },
+              { label: "Services", href: "/#services" },
+              { label: "About", href: "/#about" },
+              { label: "CV", href: profile.cvUrl || "/cv" },
+              { label: "Admin", href: "/admin" },
+            ].map((item) => (
+              <motion.div key={item.label} whileHover={{ y: -2 }}>
+                <Link
+                  href={item.href}
+                  className="hover:text-[#F59E0B] transition-colors"
+                >
+                  {item.label}
+                </Link>
+              </motion.div>
+            ))}
           </nav>
         </div>
 
-        <div className="mt-8 flex flex-col gap-2 border-t border-white/10 pt-6 text-xs sm:flex-row sm:items-center sm:justify-between font-mono">
-          <span>© 2026 Pulak Soren. All rights reserved.</span>
-          <span className="text-ink-slate/80">
-            Crafted for print precision &amp; digital clarity.
-          </span>
+        <div className="mt-8 flex flex-col gap-2 border-t border-[var(--studio-border)] pt-6 font-mono text-xs sm:flex-row sm:items-center sm:justify-between">
+          <span>© 2026 {profile.name}. All rights reserved.</span>
+          <span>Vibrant Studio Portfolio • CMYK Pre-Press Discipline</span>
         </div>
       </div>
     </footer>
   );
 }
-

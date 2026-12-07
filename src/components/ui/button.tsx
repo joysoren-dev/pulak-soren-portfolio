@@ -4,24 +4,21 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-palette-lime focus-visible:ring-offset-2 focus-visible:ring-offset-canvas-dark disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--studio-bg)] disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
   {
     variants: {
       variant: {
         default:
-          "bg-[#C8E64B] text-[#0B0D0E] hover:bg-[#D4EF5E] shadow-[0_6px_22px_-6px_rgba(200,230,75,0.35)] hover:shadow-[0_10px_28px_-6px_rgba(212,239,94,0.48)] hover:-translate-y-0.5 active:translate-y-0",
-        electric:
-          "bg-[#C8E64B] text-[#0B0D0E] hover:bg-[#D4EF5E] shadow-[0_6px_22px_-6px_rgba(200,230,75,0.35)]",
+          "bg-gradient-to-r from-[#F59E0B] to-[#FCD34D] text-[#0D0E12] shadow-[0_8px_24px_-6px_rgba(245,158,11,0.42)] hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0",
+        cyan: "bg-gradient-to-r from-[#06B6D4] to-[#22D3EE] text-[#0D0E12] shadow-[0_8px_24px_-6px_rgba(6,182,212,0.4)] hover:brightness-110 hover:-translate-y-0.5",
         secondary:
-          "bg-[#121516] text-[#EAECEF] border border-white/15 hover:border-[#C8E64B]/55 hover:bg-[#171B1D] hover:text-white",
+          "bg-[var(--studio-surface)] text-[var(--studio-text)] border border-[var(--studio-border)] hover:border-[#F59E0B]/70 hover:bg-[var(--studio-elevated)]",
         outline:
-          "border border-white/20 bg-transparent text-[#EAECEF] hover:border-[#C8E64B] hover:text-[#C8E64B]",
-        paper:
-          "bg-ink-charcoal text-paper-white hover:bg-palette-cobalt hover:text-white",
-        paperOutline:
-          "border border-ink-charcoal/20 bg-white/80 text-ink-charcoal hover:border-palette-cobalt hover:text-palette-cobalt",
+          "border border-[var(--studio-border)] bg-transparent text-[var(--studio-text)] hover:border-[#06B6D4] hover:text-[#06B6D4]",
+        destructive:
+          "bg-rose-500/15 text-rose-500 border border-rose-500/35 hover:bg-rose-500/25",
         ghost:
-          "text-ink-silver hover:bg-white/8 hover:text-white",
+          "text-[var(--studio-muted)] hover:bg-[var(--studio-elevated)] hover:text-[var(--studio-text)]",
       },
       size: {
         default: "h-10 px-5 py-2",
@@ -58,4 +55,3 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = "Button";
 
 export { Button, buttonVariants };
-

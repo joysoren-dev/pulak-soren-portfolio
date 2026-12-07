@@ -33,27 +33,39 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Pulak Soren — Rotogravure, Packaging & Visual Communication Designer",
+  title: "Pulak Soren — Senior Rotogravure, Packaging, Print & Brand Designer",
   description:
-    "Portfolio of Pulak Soren — Rotogravure Graphic Designer, Print & Packaging Specialist, and Visual Communication Designer with 10+ years of experience in flexible packaging, labels, and brand identity.",
-  keywords: [
-    "Pulak Soren",
-    "Rotogravure Graphic Designer",
-    "Flexible Packaging Designer",
-    "Print and Packaging Specialist",
-    "Visual Communication Designer",
-    "Label Design Bangladesh",
-    "Brand Identity",
-  ],
+    "Portfolio of Pulak Soren — Senior Rotogravure, Packaging, Print, Logo & Label Designer with 10+ years of experience crafting multi-SKU FMCG pouches, laminates, and brand identities.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+const THEME_INIT_SCRIPT = `
+(function() {
+  try {
+    var stored = localStorage.getItem('pulak-theme');
+    var theme = (stored === 'light' || stored === 'dark') ? stored : 'dark';
+    document.documentElement.setAttribute('data-theme', theme);
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+})();
+`;
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
   return (
     <html
       lang="en"
+      data-theme="dark"
+      suppressHydrationWarning
       className={`${plusJakarta.variable} ${instrumentSerif.variable} ${syne.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-canvas-dark text-ink-silver selection:bg-palette-lime selection:text-canvas-dark">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-full flex flex-col bg-[var(--studio-bg)] text-[var(--studio-text)] selection:bg-[#F59E0B] selection:text-[#0D0E12]">
         {children}
       </body>
     </html>
