@@ -1,8 +1,52 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { dbConnect } from "@/lib/db/connect";
 import { ProjectModel } from "@/lib/db/models/Project";
-import type { PortfolioProjectDTO } from "@/types/portfolio";
+import { PROJECT_CATEGORIES, type PortfolioProjectDTO } from "@/types/portfolio";
+
+const MUTABLE_PROJECT_FIELDS = [
+  "slug", "title", "subtitle", "category", "displayMode", "featured", "order",
+  "client", "year", "role", "tags", "summary", "conceptNote", "challenge",
+  "solution", "deliverables", "printSpecs", "mockupImage", "artworkImage",
+  "videoUrl", "mockupVideoUrl", "gallery", "accentColor",
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function invalidProjectField(field: string, value: unknown): boolean {
+  switch (field) {
+    case "slug": case "title": case "subtitle": case "client": case "year": case "role":
+    case "summary": case "conceptNote": case "challenge": case "solution":
+    case "mockupImage": case "artworkImage": case "videoUrl": case "mockupVideoUrl": case "accentColor":
+      return typeof value !== "string";
+    case "category":
+      return typeof value !== "string" || !PROJECT_CATEGORIES.includes(value as (typeof PROJECT_CATEGORIES)[number]);
+    case "displayMode":
+      return value !== "case-study" && value !== "visual-item";
+    case "featured":
+      return typeof value !== "boolean";
+    case "order":
+      return typeof value !== "number" || !Number.isFinite(value);
+    case "tags": case "deliverables":
+      return !Array.isArray(value) || value.some((item) => typeof item !== "string");
+    case "gallery":
+      return !Array.isArray(value) || value.some((item) => !isRecord(item));
+    case "printSpecs":
+      return value !== undefined && value !== null && !isRecord(value);
+    default:
+      return false;
+  }
+}
+
+function revalidatePortfolio() {
+  revalidatePath("/");
+  revalidatePath("/admin");
+  revalidatePath("/cv");
+  revalidatePath("/work/[slug]", "page");
+}
 
 export async function PATCH(
   request: Request,
@@ -13,34 +57,47 @@ export async function PATCH(
   }
 
   try {
+    const raw: unknown = await request.json();
+    if (!isRecord(raw)) {
+      return NextResponse.json({ error: "Expected a project object." }, { status: 400 });
+    }
+    const entries = Object.entries(raw).filter(([key]) =>
+      (MUTABLE_PROJECT_FIELDS as readonly string[]).includes(key)
+    );
+    if (entries.length === 0 || entries.some(([key, value]) => invalidProjectField(key, value))) {
+      return NextResponse.json({ error: "Project update contains no editable fields or has invalid values." }, { status: 400 });
+    }
+    const updates = Object.fromEntries(entries) as Partial<PortfolioProjectDTO>;
+    if (typeof updates.videoUrl === "string") updates.mockupVideoUrl = updates.videoUrl;
+    else if (typeof updates.mockupVideoUrl === "string") updates.videoUrl = updates.mockupVideoUrl;
+    if (typeof updates.mockupImage === "string") updates.mockupImage = updates.mockupImage.trim();
+    if (typeof updates.artworkImage === "string") updates.artworkImage = updates.artworkImage.trim();
+    if (typeof updates.title === "string" && !updates.title.trim()) {
+      return NextResponse.json({ error: "Title cannot be empty." }, { status: 400 });
+    }
+    if (typeof updates.slug === "string") {
+      updates.slug = updates.slug.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      if (!updates.slug) return NextResponse.json({ error: "Slug cannot be empty." }, { status: 400 });
+    }
+
     const conn = await dbConnect();
     if (!conn) {
-      return NextResponse.json(
-        { error: "MONGODB_URI is not configured." },
-        { status: 503 }
-      );
+      return NextResponse.json({ error: "MongoDB is unavailable; project changes were not saved." }, { status: 503 });
     }
 
     const { id } = await context.params;
-    const body = (await request.json()) as Partial<PortfolioProjectDTO>;
-
     const updated = await ProjectModel.findOneAndUpdate(
       { $or: [{ id }, { slug: id }] },
-      { $set: body },
-      { new: true }
+      { $set: updates },
+      { new: true, runValidators: true }
     );
+    if (!updated) return NextResponse.json({ error: "Project not found." }, { status: 404 });
 
-    if (!updated) {
-      return NextResponse.json({ error: "Project not found." }, { status: 404 });
-    }
-
+    revalidatePortfolio();
     return NextResponse.json({ project: updated });
   } catch (err) {
     console.error("PATCH /api/projects/[id] error:", err);
-    return NextResponse.json(
-      { error: "Failed to update project." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to update project. Check the supplied values and try again." }, { status: 500 });
   }
 }
 
@@ -55,27 +112,16 @@ export async function DELETE(
   try {
     const conn = await dbConnect();
     if (!conn) {
-      return NextResponse.json(
-        { error: "MONGODB_URI is not configured." },
-        { status: 503 }
-      );
+      return NextResponse.json({ error: "MongoDB is unavailable; project was not deleted." }, { status: 503 });
     }
-
     const { id } = await context.params;
-    const deleted = await ProjectModel.findOneAndDelete({
-      $or: [{ id }, { slug: id }],
-    });
+    const deleted = await ProjectModel.findOneAndDelete({ $or: [{ id }, { slug: id }] });
+    if (!deleted) return NextResponse.json({ error: "Project not found." }, { status: 404 });
 
-    if (!deleted) {
-      return NextResponse.json({ error: "Project not found." }, { status: 404 });
-    }
-
+    revalidatePortfolio();
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("DELETE /api/projects/[id] error:", err);
-    return NextResponse.json(
-      { error: "Failed to delete project." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to delete project." }, { status: 500 });
   }
 }

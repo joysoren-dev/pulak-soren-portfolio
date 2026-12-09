@@ -308,7 +308,8 @@ export function HeroSection({ profile, projects }: HeroSectionProps) {
                       >
                         <div className="relative aspect-[4/3] w-full overflow-hidden bg-[var(--studio-elevated)]">
                           <img
-                            src={activeSlide.mockupImage}
+                            src={activeSlide.mockupImage || "/artworks/aroma-gold-mockup.svg"}
+                            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/artworks/aroma-gold-mockup.svg"; }}
                             alt={activeSlide.title}
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />

@@ -52,6 +52,8 @@ export interface PortfolioProjectDTO {
   printSpecs?: PrintSpecs;
   mockupImage: string;
   artworkImage: string;
+  /** Canonical project video URL. `mockupVideoUrl` remains for legacy records. */
+  videoUrl?: string;
   mockupVideoUrl?: string;
   gallery?: GalleryFrame[];
   accentColor?: string;

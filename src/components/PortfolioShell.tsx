@@ -44,6 +44,10 @@ export function PortfolioShell({ profile, projects }: PortfolioShellProps) {
   const [activeCategory, setActiveCategory] = useState<
     "All" | ProjectCategory
   >("All");
+  const normalizedProjects = projects.map((project) => ({
+    ...project,
+    videoUrl: project.videoUrl?.trim() || project.mockupVideoUrl?.trim() || "",
+  }));
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--studio-bg)]">
@@ -58,9 +62,9 @@ export function PortfolioShell({ profile, projects }: PortfolioShellProps) {
       />
 
       <main className="flex-1">
-        <HeroSection profile={profile} projects={projects} />
+        <HeroSection profile={profile} projects={normalizedProjects} />
         <WorkExplorer
-          projects={projects}
+          projects={normalizedProjects}
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
         />

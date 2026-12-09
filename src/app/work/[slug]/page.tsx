@@ -143,6 +143,7 @@ export default async function WorkCaseStudyPage({
           <CaseStudyGallery
             frames={galleryFrames}
             projectTitle={project.title}
+            videoUrl={project.videoUrl}
             mockupVideoUrl={project.mockupVideoUrl}
           />
 

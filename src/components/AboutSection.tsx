@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -20,8 +20,31 @@ interface AboutSectionProps {
   profile: ProfileDTO;
 }
 
+const DEFAULT_PORTRAIT = "/images/pulak-soren.svg";
+
+function normalizeCvUrl(value?: string) {
+  const url = value?.trim() ?? "";
+  const path = url.toLowerCase().split(/[?#]/)[0];
+  const isHttp = /^https?:\/\//i.test(url);
+  const isSafeLocal = url.startsWith("/") && !url.startsWith("//");
+  return !url || (!isHttp && !isSafeLocal && !path.endsWith(".pdf")) ? "/cv" : url;
+}
+
+function isExternalCvUrl(url: string) {
+  return url !== "/cv" && (/^https?:\/\//i.test(url) || url.toLowerCase().split(/[?#]/)[0].endsWith(".pdf"));
+}
+
 export function AboutSection({ profile }: AboutSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
+  const [portraitUrl, setPortraitUrl] = useState(profile.portraitUrl || DEFAULT_PORTRAIT);
+
+  useEffect(() => {
+    setPortraitUrl(profile.portraitUrl || DEFAULT_PORTRAIT);
+  }, [profile.portraitUrl]);
+
+  const cvUrl = normalizeCvUrl(profile.cvUrl);
+  const externalCv = isExternalCvUrl(cvUrl);
+  const cvDownload = externalCv && cvUrl.toLowerCase().split(/[?#]/)[0].endsWith(".pdf");
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -84,6 +107,17 @@ export function AboutSection({ profile }: AboutSectionProps) {
                 {profile.title}
               </p>
 
+              <img
+                src={portraitUrl}
+                alt={`${profile.name} portrait`}
+                width={240}
+                height={288}
+                onError={() => {
+                  if (portraitUrl !== DEFAULT_PORTRAIT) setPortraitUrl(DEFAULT_PORTRAIT);
+                }}
+                className="h-48 w-40 rounded-2xl border border-white/10 bg-[#141418] object-cover"
+              />
+
               <p className="text-sm sm:text-base leading-relaxed text-gray-300">
                 {profile.bio}
               </p>
@@ -109,10 +143,17 @@ export function AboutSection({ profile }: AboutSectionProps) {
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </Button>
                 <Button size="sm" variant="secondary" asChild>
-                  <Link href={profile.cvUrl || "/cv"}>
-                    <Download className="h-3.5 w-3.5" />
-                    View / Download CV
-                  </Link>
+                  {externalCv ? (
+                    <a href={cvUrl} target="_blank" rel="noopener noreferrer" download={cvDownload}>
+                      <Download className="h-3.5 w-3.5" />
+                      View / Download CV
+                    </a>
+                  ) : (
+                    <Link href={cvUrl}>
+                      <Download className="h-3.5 w-3.5" />
+                      View / Download CV
+                    </Link>
+                  )}
                 </Button>
               </div>
             </div>

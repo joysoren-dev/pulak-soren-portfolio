@@ -43,11 +43,14 @@ export function VisualLightbox({
 
   if (!item) return null;
 
-  const hasVideo = Boolean(item.mockupVideoUrl && item.mockupVideoUrl.trim());
+  const activeVideoUrl = item.videoUrl?.trim() || item.mockupVideoUrl?.trim() || "";
+  const hasVideo = Boolean(activeVideoUrl);
   const currentIdx = items.findIndex((p) => p.id === item.id);
   const hasPrev = currentIdx > 0;
   const hasNext = currentIdx >= 0 && currentIdx < items.length - 1;
-  const activeSrc = viewMode === "artwork" ? item.artworkImage : item.mockupImage;
+  const activeSrc = viewMode === "artwork"
+    ? item.artworkImage || "/artworks/aroma-gold-artwork.svg"
+    : item.mockupImage || "/artworks/aroma-gold-mockup.svg";
 
   return (
     <Dialog open={Boolean(item)} onOpenChange={(open) => !open && onClose()}>
@@ -157,10 +160,10 @@ export function VisualLightbox({
               }
             >
               <AnimatePresence mode="wait">
-                {viewMode === "video" && item.mockupVideoUrl ? (
+                {viewMode === "video" && activeVideoUrl ? (
                   <motion.video
                     key={`${item.id}-video`}
-                    src={item.mockupVideoUrl}
+                    src={activeVideoUrl}
                     controls
                     muted
                     loop
@@ -180,6 +183,7 @@ export function VisualLightbox({
                     exit={{ opacity: 0.4 }}
                     transition={{ duration: 0.2 }}
                     style={{ transformOrigin: "center center" }}
+                    onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = viewMode === "artwork" ? "/artworks/aroma-gold-artwork.svg" : "/artworks/aroma-gold-mockup.svg"; }}
                     className={cn(
                       "max-h-[56vh] w-auto rounded-xl shadow-lg",
                       zoom > 1 ? "cursor-zoom-out" : "cursor-zoom-in"

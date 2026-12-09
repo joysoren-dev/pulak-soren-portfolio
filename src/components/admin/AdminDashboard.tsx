@@ -64,6 +64,14 @@ interface AdminDashboardProps {
   usingDatabase: boolean;
 }
 
+function normalizeCvLink(value: string) {
+  const url = value.trim();
+  const path = url.toLowerCase().split(/[?#]/)[0];
+  if (!url) return "/cv";
+  if (/^https?:\/\//i.test(url) || (url.startsWith("/") && !url.startsWith("//")) || path.endsWith(".pdf")) return url;
+  return "/cv";
+}
+
 function emptyProjectForm(): PortfolioProjectDTO {
   return {
     id: "",
@@ -89,8 +97,9 @@ function emptyProjectForm(): PortfolioProjectDTO {
       colors: ["CMYK", "Opaque White", "Spot Gold"],
       skuCount: 4,
     },
-    mockupImage: BUILTIN_MOCKUP_PRESETS[0].mockupImage,
-    artworkImage: BUILTIN_MOCKUP_PRESETS[0].artworkImage,
+    mockupImage: "",
+    artworkImage: "",
+    videoUrl: "",
     accentColor: "#F59E0B",
   };
 }
@@ -137,6 +146,7 @@ export function AdminDashboard({
     onUrl: (url: string) => void,
     fieldKey: string
   ) => {
+    if (!usingDatabase) return notify("err", "MongoDB is unavailable; connect it before uploading media you intend to save.");
     setUploadingField(fieldKey);
     try {
       const formData = new FormData();
@@ -147,7 +157,7 @@ export function AdminDashboard({
         notify("err", data.error || "Upload failed.");
       } else {
         onUrl(data.url);
-        notify("ok", `Uploaded via ${data.provider ?? "storage"}.`);
+        notify("ok", `Upload complete (${data.provider ?? "storage"}); save the profile/project to publish this URL.`);
       }
     } catch {
       notify("err", "Network error during upload.");
@@ -170,6 +180,7 @@ export function AdminDashboard({
     setEditingId(proj.id);
     setProjectForm({
       ...proj,
+      videoUrl: proj.videoUrl ?? proj.mockupVideoUrl ?? "",
       printSpecs: proj.printSpecs ?? {
         process: "Rotogravure",
         substrate: "PET / LDPE",
@@ -183,9 +194,11 @@ export function AdminDashboard({
 
   const handleSaveProject = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!usingDatabase) return notify("err", "MongoDB is unavailable; project changes are not being saved. Configure MONGODB_URI first.");
     setSaving(true);
     const payload: PortfolioProjectDTO = {
       ...projectForm,
+      videoUrl: projectForm.videoUrl ?? projectForm.mockupVideoUrl ?? "",
       tags: tagsInput
         .split(",")
         .map((t) => t.trim())
@@ -194,6 +207,7 @@ export function AdminDashboard({
         .split(",")
         .map((d) => d.trim())
         .filter(Boolean),
+      mockupVideoUrl: projectForm.videoUrl ?? projectForm.mockupVideoUrl ?? "",
     };
 
     try {
@@ -213,6 +227,7 @@ export function AdminDashboard({
           setProjects((prev) =>
             prev.map((p) => (p.id === editingId ? data.project! : p))
           );
+          router.refresh();
           setDialogOpen(false);
           notify("ok", `Updated "${data.project.title}".`);
         }
@@ -230,6 +245,7 @@ export function AdminDashboard({
           notify("err", data.error || "Failed to create project.");
         } else {
           setProjects((prev) => [...prev, data.project!]);
+          router.refresh();
           setDialogOpen(false);
           notify("ok", `Created "${data.project.title}".`);
         }
@@ -242,6 +258,7 @@ export function AdminDashboard({
   };
 
   const handleDeleteProject = async (id: string, title: string) => {
+    if (!usingDatabase) return notify("err", "MongoDB is unavailable; project was not deleted.");
     try {
       const res = await fetch(`/api/projects/${encodeURIComponent(id)}`, {
         method: "DELETE",
@@ -252,19 +269,22 @@ export function AdminDashboard({
         return;
       }
       setProjects((prev) => prev.filter((p) => p.id !== id));
-      notify("ok", `Deleted "${title}".`);
+      router.refresh();
+      notify("ok", `Deleted "${title}" from MongoDB.`);
     } catch {
       notify("err", "Network error while deleting.");
     }
   };
 
   const handleMoveProject = async (index: number, delta: -1 | 1) => {
+    if (!usingDatabase) return notify("err", "MongoDB is unavailable; project order was not saved.");
     const target = index + delta;
     if (target < 0 || target >= projects.length) return;
     const reordered = [...projects];
     const [moved] = reordered.splice(index, 1);
     reordered.splice(target, 0, moved);
     const updated = reordered.map((item, i) => ({ ...item, order: i + 1 }));
+    const previous = projects;
     setProjects(updated);
 
     try {
@@ -275,11 +295,14 @@ export function AdminDashboard({
       });
       if (!res.ok) {
         const data = (await res.json()) as { error?: string };
+        setProjects(previous);
         notify("err", data.error || "Failed to persist order.");
       } else {
-        notify("ok", "Project order updated.");
+        router.refresh();
+        notify("ok", "Project order saved to MongoDB.");
       }
     } catch {
+      setProjects(previous);
       notify("err", "Failed to save new order.");
     }
   };
@@ -287,6 +310,7 @@ export function AdminDashboard({
   // --- PROFILE / CV / SKILLS / SERVICES SAVE ---
   const handleSaveProfile = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (!usingDatabase) return notify("err", "MongoDB is unavailable; profile changes are not being saved. Configure MONGODB_URI first.");
     setSaving(true);
     try {
       const res = await fetch("/api/profile", {
@@ -302,7 +326,8 @@ export function AdminDashboard({
         notify("err", data.error || "Failed to save profile.");
       } else {
         setProfile(data.profile);
-        notify("ok", "Profile, CV & settings saved to MongoDB.");
+        router.refresh();
+        notify("ok", "Profile changes saved to MongoDB.");
       }
     } catch {
       notify("err", "Network error while saving profile.");
@@ -451,7 +476,7 @@ export function AdminDashboard({
                     print projects.
                   </CardDescription>
                 </div>
-                <Button size="sm" onClick={openCreateModal}>
+                <Button size="sm" onClick={openCreateModal} disabled={!usingDatabase} title={!usingDatabase ? "Connect MongoDB to save projects" : undefined}>
                   <Plus className="h-4 w-4" />
                   Add Project
                 </Button>
@@ -477,7 +502,7 @@ export function AdminDashboard({
                             <button
                               type="button"
                               onClick={() => handleMoveProject(index, -1)}
-                              disabled={index === 0}
+                              disabled={!usingDatabase || index === 0}
                               className="rounded-lg border border-white/10 p-1 hover:border-[#F59E0B] disabled:opacity-30 cursor-pointer"
                               aria-label="Move up"
                             >
@@ -486,7 +511,7 @@ export function AdminDashboard({
                             <button
                               type="button"
                               onClick={() => handleMoveProject(index, 1)}
-                              disabled={index === projects.length - 1}
+                              disabled={!usingDatabase || index === projects.length - 1}
                               className="rounded-lg border border-white/10 p-1 hover:border-[#F59E0B] disabled:opacity-30 cursor-pointer"
                               aria-label="Move down"
                             >
@@ -531,6 +556,7 @@ export function AdminDashboard({
                               variant="secondary"
                               onClick={() => openEditModal(proj)}
                               aria-label="Edit project"
+                              disabled={!usingDatabase}
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </Button>
@@ -541,6 +567,7 @@ export function AdminDashboard({
                                 handleDeleteProject(proj.id, proj.title)
                               }
                               aria-label="Delete project"
+                              disabled={!usingDatabase}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -677,9 +704,9 @@ export function AdminDashboard({
 
                   <div className="rounded-2xl border border-white/10 bg-[#0A0A0C] p-4 space-y-3">
                     <label className="font-mono text-xs text-[#FCD34D]">
-                      CV PDF URL or Direct Upload
+                      CV URL or Direct PDF Upload
                     </label>
-                    <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="flex flex-col gap-3 sm:flex-row">
                       <Input
                         value={profile.cvUrl}
                         onChange={(e) =>
@@ -689,27 +716,64 @@ export function AdminDashboard({
                       />
                       <label className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-[#06B6D4]/40 bg-[#06B6D4]/15 px-4 py-2 text-xs font-semibold text-[#06B6D4] hover:bg-[#06B6D4] hover:text-[#0A0A0C] cursor-pointer">
                         <Upload className="h-3.5 w-3.5" />
-                        {uploadingField === "cv" ? "Uploading..." : "Upload CV PDF"}
+                        {uploadingField === "cv" ? "Uploading..." : "Upload / Replace CV PDF"}
                         <input
                           type="file"
                           accept=".pdf,application/pdf"
+                          disabled={!usingDatabase}
                           className="hidden"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
-                            if (file) {
-                              void handleFileUpload(
-                                file,
-                                (url) => setProfile((p) => ({ ...p, cvUrl: url })),
-                                "cv"
-                              );
-                            }
+                            if (file) void handleFileUpload(file, (url) => setProfile((p) => ({ ...p, cvUrl: url })), "cv");
+                            e.currentTarget.value = "";
                           }}
                         />
                       </label>
                     </div>
+                    <div className="flex flex-wrap gap-2">
+                      {normalizeCvLink(profile.cvUrl) === "/cv" ? (
+                        <Link href="/cv" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-white hover:border-[#06B6D4]">
+                          <ExternalLink className="h-3.5 w-3.5" /> Preview generated CV
+                        </Link>
+                      ) : (
+                        <>
+                          <a href={normalizeCvLink(profile.cvUrl)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-white hover:border-[#06B6D4]">
+                            <ExternalLink className="h-3.5 w-3.5" /> Preview / Open CV
+                          </a>
+                          <a href={normalizeCvLink(profile.cvUrl)} download={normalizeCvLink(profile.cvUrl).toLowerCase().split(/[?#]/)[0].endsWith(".pdf")} className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-white hover:border-[#F59E0B]">
+                            <FileText className="h-3.5 w-3.5" /> Download CV
+                          </a>
+                        </>
+                      )}
+                      <Button type="button" size="sm" variant="secondary" disabled={!profile.cvUrl} onClick={() => setProfile((p) => ({ ...p, cvUrl: "" }))}>
+                        <Trash2 className="h-3.5 w-3.5" /> Remove / Clear CV
+                      </Button>
+                    </div>
+                    <p className="text-xs text-gray-500">Clearing removes the saved link, not the stored file. An empty link uses the generated /cv résumé.</p>
                   </div>
 
-                  <Button type="submit" disabled={saving}>
+                  <div className="rounded-2xl border border-white/10 bg-[#0A0A0C] p-4 space-y-3">
+                    <label className="font-mono text-xs text-[#FCD34D]">About Portrait</label>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                      <img src={profile.portraitUrl || "/images/pulak-soren.svg"} alt="Portrait preview" onError={(e) => { e.currentTarget.src = "/images/pulak-soren.svg"; }} className="h-36 w-28 rounded-xl border border-white/10 bg-[#141418] object-cover" />
+                      <div className="min-w-0 flex-1 space-y-3">
+                        <Input value={profile.portraitUrl || ""} onChange={(e) => setProfile((p) => ({ ...p, portraitUrl: e.target.value }))} placeholder="https://... or /uploads/portrait.jpg" />
+                        <div className="flex flex-wrap gap-2">
+                          <label className="inline-flex items-center justify-center gap-2 rounded-full border border-[#06B6D4]/40 bg-[#06B6D4]/15 px-4 py-2 text-xs font-semibold text-[#06B6D4] hover:bg-[#06B6D4] hover:text-[#0A0A0C] cursor-pointer">
+                            <Upload className="h-3.5 w-3.5" />
+                            {uploadingField === "portrait" ? "Uploading..." : "Upload portrait"}
+                            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" disabled={!usingDatabase} className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleFileUpload(file, (url) => setProfile((p) => ({ ...p, portraitUrl: url })), "portrait"); e.currentTarget.value = ""; }} />
+                          </label>
+                          <Button type="button" size="sm" variant="secondary" disabled={!profile.portraitUrl} onClick={() => setProfile((p) => ({ ...p, portraitUrl: "" }))}>
+                            <Trash2 className="h-3.5 w-3.5" /> Clear portrait
+                          </Button>
+                        </div>
+                        <p className="text-xs text-gray-500">Changes publish after saving this profile. Clearing uses the default illustrated avatar.</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <Button type="submit" disabled={saving || !usingDatabase}>
                     <Save className="h-4 w-4" />
                     {saving ? "Saving..." : "Save Bio & CV"}
                   </Button>
@@ -835,7 +899,7 @@ export function AdminDashboard({
                     Manage software and rotogravure craft proficiency items.
                   </CardDescription>
                 </div>
-                <Button size="sm" variant="secondary" onClick={addSkill}>
+                <Button size="sm" variant="secondary" onClick={addSkill} disabled={!usingDatabase}>
                   <Plus className="h-3.5 w-3.5" />
                   Add Skill
                 </Button>
@@ -880,6 +944,7 @@ export function AdminDashboard({
                         size="icon"
                         variant="destructive"
                         onClick={() => removeSkill(skill.id)}
+                        disabled={!usingDatabase}
                         aria-label="Remove skill"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -899,7 +964,7 @@ export function AdminDashboard({
                     Customize service cards displayed on the portfolio.
                   </CardDescription>
                 </div>
-                <Button size="sm" variant="secondary" onClick={addService}>
+                <Button size="sm" variant="secondary" onClick={addService} disabled={!usingDatabase}>
                   <Plus className="h-3.5 w-3.5" />
                   Add Service
                 </Button>
@@ -942,6 +1007,7 @@ export function AdminDashboard({
                           size="icon"
                           variant="destructive"
                           onClick={() => removeService(srv.id)}
+                          disabled={!usingDatabase}
                           aria-label="Remove service"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -959,7 +1025,7 @@ export function AdminDashboard({
                 ))}
 
                 <div className="pt-2">
-                  <Button onClick={() => void handleSaveProfile()} disabled={saving}>
+                  <Button onClick={() => void handleSaveProfile()} disabled={saving || !usingDatabase}>
                     <Save className="h-4 w-4" />
                     {saving ? "Saving..." : "Save Contacts, Skills & Services"}
                   </Button>
@@ -1051,19 +1117,21 @@ export function AdminDashboard({
               </div>
               <div className="space-y-1.5">
                 <label className="font-mono text-xs text-gray-400">Client</label>
-                <Input
-                  value={projectForm.client}
-                  onChange={(e) =>
-                    setProjectForm({ ...projectForm, client: e.target.value })
-                  }
-                />
+                <Input value={projectForm.client} onChange={(e) => setProjectForm({ ...projectForm, client: e.target.value })} />
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+              <div className="space-y-1.5"><label className="font-mono text-xs text-gray-400">Slug</label><Input value={projectForm.slug} onChange={(e) => setProjectForm((p) => ({ ...p, slug: e.target.value }))} placeholder="generated-from-title" /></div>
+              <div className="space-y-1.5"><label className="font-mono text-xs text-gray-400">Year</label><Input value={projectForm.year} onChange={(e) => setProjectForm((p) => ({ ...p, year: e.target.value }))} /></div>
+              <div className="space-y-1.5"><label className="font-mono text-xs text-gray-400">Role</label><Input value={projectForm.role} onChange={(e) => setProjectForm((p) => ({ ...p, role: e.target.value }))} /></div>
+              <div className="space-y-1.5"><label className="font-mono text-xs text-gray-400">Display Order</label><Input type="number" value={projectForm.order} onChange={(e) => setProjectForm((p) => ({ ...p, order: Number(e.target.value) || 0 }))} /></div>
             </div>
 
             {/* Built-in SVG Mockup Presets */}
             <div className="space-y-1.5 rounded-xl border border-white/10 bg-[#0A0A0C] p-3">
               <label className="font-mono text-[11px] uppercase text-[#FCD34D]">
-                Pick Built-in SVG Mockup Preset
+                Optional built-in SVG presets (you can clear these anytime)
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {BUILTIN_MOCKUP_PRESETS.map((preset) => (
@@ -1086,74 +1154,52 @@ export function AdminDashboard({
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <label className="font-mono text-xs text-gray-400">
-                  Mockup Image URL / Upload
-                </label>
-                <div className="flex gap-2">
-                  <Input
-                    value={projectForm.mockupImage}
-                    onChange={(e) =>
-                      setProjectForm({
-                        ...projectForm,
-                        mockupImage: e.target.value,
-                      })
-                    }
-                  />
-                  <label className="inline-flex shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#1B1B21] px-3 text-xs hover:border-[#06B6D4] cursor-pointer">
-                    <Upload className="h-3.5 w-3.5" />
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          void handleFileUpload(
-                            file,
-                            (url) =>
-                              setProjectForm((p) => ({ ...p, mockupImage: url })),
-                            "mockup"
-                          );
-                        }
-                      }}
-                    />
-                  </label>
+              {(["mockupImage", "artworkImage"] as const).map((field) => {
+                const label = field === "mockupImage" ? "Mockup Image" : "Flat Artwork";
+                const value = projectForm[field];
+                return (
+                  <div key={field} className="space-y-2 rounded-xl border border-white/10 bg-[#0A0A0C] p-3">
+                    <label className="font-mono text-xs text-gray-300">{label}</label>
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#141418] text-[10px] text-gray-500">
+                        <img src={value || (field === "mockupImage" ? "/artworks/aroma-gold-mockup.svg" : "/artworks/aroma-gold-artwork.svg")} alt={`${label} preview`} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = field === "mockupImage" ? "/artworks/aroma-gold-mockup.svg" : "/artworks/aroma-gold-artwork.svg"; }} className="h-full w-full object-cover" />
+                        {!value && <span className="absolute rounded bg-black/70 px-1.5 py-0.5">Fallback preview</span>}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <Input value={value} onChange={(e) => setProjectForm((p) => ({ ...p, [field]: e.target.value }))} placeholder="Paste image URL" />
+                        <div className="flex flex-wrap gap-2">
+                          <label className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#1B1B21] px-3 py-2 text-xs hover:border-[#06B6D4] cursor-pointer">
+                            <Upload className="h-3.5 w-3.5" /> Replace / Upload
+                            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleFileUpload(file, (url) => setProjectForm((p) => ({ ...p, [field]: url })), field); e.currentTarget.value = ""; }} />
+                          </label>
+                          <Button type="button" size="sm" variant="secondary" disabled={!value} onClick={() => setProjectForm((p) => ({ ...p, [field]: "" }))}>
+                            <Trash2 className="h-3.5 w-3.5" /> Remove / Clear
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="space-y-2 rounded-xl border border-white/10 bg-[#0A0A0C] p-3">
+              <label className="font-mono text-xs text-gray-300">Project Video Short (.mp4)</label>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-start">
+                <div className="space-y-2">
+                  <Input value={projectForm.videoUrl ?? ""} onChange={(e) => setProjectForm((p) => ({ ...p, videoUrl: e.target.value }))} placeholder="https://.../short.mp4" />
+                  <div className="flex flex-wrap gap-2">
+                    <label className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#1B1B21] px-3 py-2 text-xs hover:border-[#06B6D4] cursor-pointer">
+                      <Upload className="h-3.5 w-3.5" /> {uploadingField === "video" ? "Uploading..." : "Replace / Upload MP4"}
+                      <input type="file" accept="video/mp4,.mp4" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleFileUpload(file, (url) => setProjectForm((p) => ({ ...p, videoUrl: url })), "video"); e.currentTarget.value = ""; }} />
+                    </label>
+                    <Button type="button" size="sm" variant="secondary" disabled={!projectForm.videoUrl} onClick={() => setProjectForm((p) => ({ ...p, videoUrl: "" }))}>
+                      <Trash2 className="h-3.5 w-3.5" /> Remove / Clear
+                    </Button>
+                  </div>
                 </div>
-              </div>
-              <div className="space-y-1.5">
-                <label className="font-mono text-xs text-gray-400">
-                  Flat Artwork URL / Upload
-                </label>
-                <div className="flex gap-2">
-                  <Input
-                    value={projectForm.artworkImage}
-                    onChange={(e) =>
-                      setProjectForm({
-                        ...projectForm,
-                        artworkImage: e.target.value,
-                      })
-                    }
-                  />
-                  <label className="inline-flex shrink-0 items-center justify-center rounded-xl border border-white/15 bg-[#1B1B21] px-3 text-xs hover:border-[#06B6D4] cursor-pointer">
-                    <Upload className="h-3.5 w-3.5" />
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          void handleFileUpload(
-                            file,
-                            (url) =>
-                              setProjectForm((p) => ({ ...p, artworkImage: url })),
-                            "artwork"
-                          );
-                        }
-                      }}
-                    />
-                  </label>
+                <div className="min-h-24 overflow-hidden rounded-lg border border-white/10 bg-black">
+                  {projectForm.videoUrl ? <video key={projectForm.videoUrl} src={projectForm.videoUrl} controls muted playsInline className="max-h-48 w-full" /> : <div className="p-4 text-center text-xs text-gray-500">No video selected</div>}
                 </div>
               </div>
             </div>
@@ -1171,6 +1217,29 @@ export function AdminDashboard({
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs text-gray-400">Concept Note</label>
+                <Textarea rows={2} value={projectForm.conceptNote ?? ""} onChange={(e) => setProjectForm((p) => ({ ...p, conceptNote: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs text-gray-400">Challenge</label>
+                <Textarea rows={2} value={projectForm.challenge ?? ""} onChange={(e) => setProjectForm((p) => ({ ...p, challenge: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs text-gray-400">Solution</label>
+                <Textarea rows={2} value={projectForm.solution ?? ""} onChange={(e) => setProjectForm((p) => ({ ...p, solution: e.target.value }))} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="font-mono text-xs text-gray-400">Print Specs (process, substrate, colors, repeat, finish, SKU count)</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input value={projectForm.printSpecs?.process ?? ""} placeholder="Process" onChange={(e) => setProjectForm((p) => ({ ...p, printSpecs: { ...p.printSpecs!, process: e.target.value } }))} />
+                  <Input value={projectForm.printSpecs?.substrate ?? ""} placeholder="Substrate" onChange={(e) => setProjectForm((p) => ({ ...p, printSpecs: { ...p.printSpecs!, substrate: e.target.value } }))} />
+                  <Input value={projectForm.printSpecs?.colors.join(", ") ?? ""} placeholder="Colors (comma separated)" onChange={(e) => setProjectForm((p) => ({ ...p, printSpecs: { ...p.printSpecs!, colors: e.target.value.split(",").map((x) => x.trim()).filter(Boolean) } }))} />
+                  <Input value={projectForm.printSpecs?.cylinderRepeat ?? ""} placeholder="Cylinder repeat" onChange={(e) => setProjectForm((p) => ({ ...p, printSpecs: { ...p.printSpecs!, cylinderRepeat: e.target.value } }))} />
+                  <Input value={projectForm.printSpecs?.finish ?? ""} placeholder="Finish" onChange={(e) => setProjectForm((p) => ({ ...p, printSpecs: { ...p.printSpecs!, finish: e.target.value } }))} />
+                  <Input type="number" value={projectForm.printSpecs?.skuCount ?? ""} placeholder="SKU count" onChange={(e) => setProjectForm((p) => ({ ...p, printSpecs: { ...p.printSpecs!, skuCount: Number(e.target.value) || 0 } }))} />
+                </div>
+              </div>
               <div className="space-y-1.5">
                 <label className="font-mono text-xs text-gray-400">
                   Tags (comma separated)
@@ -1192,6 +1261,7 @@ export function AdminDashboard({
             </div>
 
             <div className="flex items-center justify-between pt-2">
+              <div className="flex flex-wrap items-center gap-4">
               <label className="inline-flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
                 <input
                   type="checkbox"
@@ -1203,6 +1273,8 @@ export function AdminDashboard({
                 />
                 Feature in Hero Carousel
               </label>
+              <label className="inline-flex items-center gap-2 text-xs text-gray-300">Accent <Input type="color" value={projectForm.accentColor ?? "#F59E0B"} onChange={(e) => setProjectForm((p) => ({ ...p, accentColor: e.target.value }))} className="h-8 w-12 p-1" /></label>
+              </div>
               <div className="flex gap-2">
                 <Button
                   type="button"
@@ -1211,7 +1283,7 @@ export function AdminDashboard({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={saving}>
+                <Button type="submit" disabled={saving || !usingDatabase}>
                   <Save className="h-4 w-4" />
                   {saving ? "Saving..." : "Save Project"}
                 </Button>

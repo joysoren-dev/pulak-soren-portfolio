@@ -1,23 +1,39 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { isAdminAuthenticated } from "@/lib/auth";
 import { dbConnect } from "@/lib/db/connect";
 import { ProfileModel } from "@/lib/db/models/Profile";
-import { getPortfolioData } from "@/lib/db/seed";
+import { DEFAULT_PROFILE_SEED } from "@/lib/db/seed";
 import type { ProfileDTO } from "@/types/portfolio";
+
+const PROFILE_FIELDS = [
+  "name", "title", "tagline", "experienceYears", "location", "availability", "bio",
+  "portraitUrl", "whatsapp", "email", "cvUrl", "educationInstitution", "educationDegree",
+  "socials", "skills", "services",
+] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validProfileField(field: string, value: unknown): boolean {
+  if (["name", "title", "tagline", "location", "availability", "bio", "portraitUrl", "whatsapp", "email", "cvUrl", "educationInstitution", "educationDegree"].includes(field)) {
+    return typeof value === "string";
+  }
+  if (field === "experienceYears") return typeof value === "number" && Number.isFinite(value) && value >= 0;
+  if (field === "socials") return isRecord(value) && ["linkedin", "behance", "facebook", "instagram"].every((key) => typeof value[key] === "string");
+  if (field === "skills") return Array.isArray(value) && value.every((item) => isRecord(item) && typeof item.id === "string" && typeof item.name === "string" && ["software", "craft"].includes(String(item.category)) && typeof item.level === "number" && Number.isFinite(item.level) && item.level >= 0 && item.level <= 100 && typeof item.note === "string");
+  if (field === "services") return Array.isArray(value) && value.every((item) => isRecord(item) && typeof item.id === "string" && typeof item.title === "string" && typeof item.subtitle === "string" && typeof item.description === "string" && Array.isArray(item.deliverables) && item.deliverables.every((entry) => typeof entry === "string") && ["amber", "cyan", "coral"].includes(String(item.accent)));
+  return false;
+}
 
 export async function GET() {
   try {
-    const data = await getPortfolioData();
-    return NextResponse.json({
-      profile: data.profile,
-      usingDatabase: data.usingDatabase,
-    });
+    const data = await import("@/lib/db/seed").then(({ getPortfolioData }) => getPortfolioData());
+    return NextResponse.json({ profile: data.profile, usingDatabase: data.usingDatabase });
   } catch (err) {
     console.error("GET /api/profile error:", err);
-    return NextResponse.json(
-      { error: "Failed to load profile." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to load profile." }, { status: 500 });
   }
 }
 
@@ -27,33 +43,32 @@ export async function PUT(request: Request) {
   }
 
   try {
+    const raw: unknown = await request.json();
+    if (!isRecord(raw)) return NextResponse.json({ error: "Expected a profile object." }, { status: 400 });
+    const updates = Object.fromEntries(
+      Object.entries(raw).filter(([field]) => (PROFILE_FIELDS as readonly string[]).includes(field))
+    );
+    if (!Object.keys(updates).length || Object.entries(updates).some(([field, value]) => !validProfileField(field, value))) {
+      return NextResponse.json({ error: "Profile update has no editable fields or contains invalid values." }, { status: 400 });
+    }
+
     const conn = await dbConnect();
     if (!conn) {
-      return NextResponse.json(
-        {
-          error:
-            "MONGODB_URI is not configured. Add MONGODB_URI to .env.local to save profile updates.",
-        },
-        { status: 503 }
-      );
+      return NextResponse.json({ error: "MongoDB is unavailable; profile changes were not saved." }, { status: 503 });
     }
 
-    const body = (await request.json()) as Partial<ProfileDTO>;
     let existing = await ProfileModel.findOne();
-    if (!existing) {
-      const seedData = await getPortfolioData();
-      existing = await ProfileModel.create({ ...seedData.profile, ...body });
-    } else {
-      Object.assign(existing, body);
-      await existing.save();
-    }
+    if (!existing) existing = new ProfileModel({ ...DEFAULT_PROFILE_SEED, ...updates });
+    else Object.assign(existing, updates);
+    await existing.save();
 
+    revalidatePath("/");
+    revalidatePath("/admin");
+    revalidatePath("/cv");
+    revalidatePath("/work/[slug]", "page");
     return NextResponse.json({ profile: existing });
   } catch (err) {
     console.error("PUT /api/profile error:", err);
-    return NextResponse.json(
-      { error: "Failed to update profile." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Failed to update profile. Check the supplied values and try again." }, { status: 500 });
   }
 }

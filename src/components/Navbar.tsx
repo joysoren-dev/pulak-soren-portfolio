@@ -117,7 +117,15 @@ export function Navbar({
     );
   };
 
-  const isExternalCv = cvUrl.startsWith("http") || cvUrl.endsWith(".pdf");
+  const requestedCvUrl = cvUrl.trim();
+  const cvPath = requestedCvUrl.toLowerCase().split(/[?#]/)[0];
+  const isPdf = cvPath.endsWith(".pdf");
+  const isHttpUrl = /^https?:\/\//i.test(requestedCvUrl);
+  const isSafeLocalUrl = requestedCvUrl.startsWith("/") && !requestedCvUrl.startsWith("//");
+  const normalizedCvUrl = !requestedCvUrl || (!isHttpUrl && !isSafeLocalUrl && !isPdf) ? "/cv" : requestedCvUrl;
+  const isGeneratedCv = normalizedCvUrl.toLowerCase().split(/[?#]/)[0] === "/cv";
+  const isExternalCv = !isGeneratedCv && (isHttpUrl || isPdf);
+  const cvDownload = isExternalCv && (isPdf || !isHttpUrl);
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[var(--studio-border)] bg-[var(--studio-nav)] backdrop-blur-xl transition-colors">
@@ -233,14 +241,14 @@ export function Navbar({
 
           {isExternalCv ? (
             <Button size="sm" asChild className="hidden sm:inline-flex">
-              <a href={cvUrl} target="_blank" rel="noopener noreferrer" download>
+              <a href={normalizedCvUrl} target="_blank" rel="noopener noreferrer" download={cvDownload}>
                 <Download className="h-3.5 w-3.5" />
                 Download CV
               </a>
             </Button>
           ) : (
             <Button size="sm" asChild className="hidden sm:inline-flex">
-              <Link href={cvUrl}>
+              <Link href={normalizedCvUrl}>
                 <Download className="h-3.5 w-3.5" />
                 Download CV
               </Link>
@@ -349,14 +357,14 @@ export function Navbar({
               <div className="grid grid-cols-2 gap-2 pt-2">
                 {isExternalCv ? (
                   <Button size="sm" asChild>
-                    <a href={cvUrl} target="_blank" rel="noopener noreferrer" download>
+                    <a href={normalizedCvUrl} target="_blank" rel="noopener noreferrer" download={cvDownload}>
                       <Download className="h-3.5 w-3.5" />
                       Download CV
                     </a>
                   </Button>
                 ) : (
                   <Button size="sm" asChild>
-                    <Link href={cvUrl} onClick={() => setMobileOpen(false)}>
+                    <Link href={normalizedCvUrl} onClick={() => setMobileOpen(false)}>
                       <Download className="h-3.5 w-3.5" />
                       Download CV
                     </Link>

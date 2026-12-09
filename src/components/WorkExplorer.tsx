@@ -161,7 +161,8 @@ export function WorkExplorer({
                     >
                       <div className="aspect-[16/11] w-full overflow-hidden">
                         <img
-                          src={project.mockupImage}
+                          src={project.mockupImage || "/artworks/aroma-gold-mockup.svg"}
+                          onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/artworks/aroma-gold-mockup.svg"; }}
                           alt={project.title}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
@@ -181,7 +182,7 @@ export function WorkExplorer({
                             {project.printSpecs.skuCount} SKUs
                           </Badge>
                         )}
-                        {project.mockupVideoUrl && (
+                        {(project.videoUrl || project.mockupVideoUrl) && (
                           <Badge
                             variant="coral"
                             className="bg-[var(--studio-surface)]/90 font-mono text-[10px] backdrop-blur-md"
@@ -200,7 +201,8 @@ export function WorkExplorer({
                     >
                       <div className="aspect-[16/11] w-full overflow-hidden">
                         <img
-                          src={project.mockupImage}
+                          src={project.mockupImage || "/artworks/aroma-gold-mockup.svg"}
+                          onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/artworks/aroma-gold-mockup.svg"; }}
                           alt={project.title}
                           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                         />
@@ -212,7 +214,7 @@ export function WorkExplorer({
                         >
                           Visual Specimen
                         </Badge>
-                        {project.mockupVideoUrl && (
+                        {(project.videoUrl || project.mockupVideoUrl) && (
                           <Badge
                             variant="coral"
                             className="bg-[var(--studio-surface)]/90 font-mono text-[10px] backdrop-blur-md"

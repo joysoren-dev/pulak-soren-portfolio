@@ -548,11 +548,7 @@ export async function getPortfolioData(): Promise<{
     profileDoc = created.toObject();
   }
 
-  let projectDocs = await ProjectModel.find().sort({ order: 1, createdAt: 1 }).lean();
-  if (projectDocs.length === 0) {
-    await ProjectModel.insertMany(DEFAULT_PROJECTS_SEED);
-    projectDocs = await ProjectModel.find().sort({ order: 1, createdAt: 1 }).lean();
-  }
+  const projectDocs = await ProjectModel.find().sort({ order: 1, createdAt: 1 }).lean();
 
   return {
     profile: serializeDoc<ProfileDTO>(profileDoc),

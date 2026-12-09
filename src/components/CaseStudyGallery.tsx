@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 interface CaseStudyGalleryProps {
   frames: GalleryFrame[];
   projectTitle: string;
+  videoUrl?: string;
   mockupVideoUrl?: string;
 }
 
@@ -33,9 +34,11 @@ const KIND_LABELS: Record<
 export function CaseStudyGallery({
   frames,
   projectTitle,
+  videoUrl,
   mockupVideoUrl,
 }: CaseStudyGalleryProps) {
-  const hasVideo = Boolean(mockupVideoUrl && mockupVideoUrl.trim());
+  const activeVideoUrl = videoUrl?.trim() || mockupVideoUrl?.trim() || "";
+  const hasVideo = Boolean(activeVideoUrl);
   const [activeId, setActiveId] = useState<string>(frames[0]?.id ?? "");
   const [zoomed, setZoomed] = useState(false);
 
@@ -114,10 +117,10 @@ export function CaseStudyGallery({
       <div className="overflow-hidden rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-2xl">
         <div className="relative overflow-auto bg-[var(--studio-elevated)] p-4 sm:p-8 flex items-center justify-center min-h-[340px] sm:min-h-[480px]">
           <AnimatePresence mode="wait">
-            {isVideoSelected && mockupVideoUrl ? (
+            {isVideoSelected && activeVideoUrl ? (
               <motion.video
                 key="video-frame"
-                src={mockupVideoUrl}
+                src={activeVideoUrl}
                 controls
                 muted
                 loop
@@ -131,13 +134,14 @@ export function CaseStudyGallery({
               activeFrame && (
                 <motion.img
                   key={activeFrame.id}
-                  src={activeFrame.src}
+                  src={activeFrame.src || (activeFrame.kind === "artwork" ? "/artworks/aroma-gold-artwork.svg" : "/artworks/aroma-gold-mockup.svg")}
                   alt={`${projectTitle} - ${activeFrame.title}`}
                   initial={{ opacity: 0.4, scale: 0.98 }}
                   animate={{ opacity: 1, scale: zoomed ? 1.6 : 1 }}
                   exit={{ opacity: 0.4 }}
                   transition={{ duration: 0.25 }}
                   onClick={() => setZoomed((z) => !z)}
+                  onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = activeFrame.kind === "artwork" ? "/artworks/aroma-gold-artwork.svg" : "/artworks/aroma-gold-mockup.svg"; }}
                   className={cn(
                     "max-h-[540px] w-auto rounded-2xl shadow-lg transition-transform duration-300",
                     zoomed ? "cursor-zoom-out" : "cursor-zoom-in"
