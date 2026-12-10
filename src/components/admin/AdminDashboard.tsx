@@ -129,21 +129,73 @@ export function AdminDashboard({
   );
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [removingField, setRemovingField] = useState<string | null>(null);
+
+  const isMediaBusy = uploadingField !== null || removingField !== null;
 
   const notify = (type: "ok" | "err", text: string) => {
     setStatusMessage({ type, text });
-    setTimeout(() => setStatusMessage(null), 4500);
+    setTimeout(() => setStatusMessage(null), 5000);
   };
 
   const handleLogout = async () => {
-    await fetch("/api/auth", { method: "DELETE" });
+    await fetch("/api/auth", { method: "DELETE", cache: "no-store" });
     router.push("/admin/login");
     router.refresh();
   };
 
+  const persistProfilePatch = async (
+    patch: Partial<ProfileDTO>,
+    successMsg: string
+  ) => {
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PUT",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        profile?: ProfileDTO;
+        error?: string;
+      };
+      if (!res.ok || !data.profile) {
+        notify("err", data.error || "Failed to persist change to MongoDB.");
+        return false;
+      }
+      setProfile(data.profile);
+      router.refresh();
+      notify("ok", successMsg);
+      return true;
+    } catch {
+      notify("err", "Network error while saving change to MongoDB.");
+      return false;
+    }
+  };
+
+  const handleRemoveProfileMedia = async (
+    field: "portraitUrl" | "cvUrl",
+    fieldKey: string,
+    successMsg: string
+  ) => {
+    setProfile((p) => ({ ...p, [field]: "" }));
+    if (!usingDatabase) {
+      return notify(
+        "err",
+        "MongoDB is unavailable; configure MONGODB_URI to clear saved media."
+      );
+    }
+    setRemovingField(fieldKey);
+    try {
+      await persistProfilePatch({ [field]: "" }, successMsg);
+    } finally {
+      setRemovingField(null);
+    }
+  };
+
   const handleFileUpload = async (
     file: File,
-    onUrl: (url: string) => void,
+    onUrl: (url: string) => void | Promise<void>,
     fieldKey: string
   ) => {
     if (!usingDatabase) return notify("err", "MongoDB is unavailable; connect it before uploading media you intend to save.");
@@ -151,13 +203,19 @@ export function AdminDashboard({
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body: formData });
-      const data = (await res.json()) as { url?: string; error?: string; provider?: string };
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        cache: "no-store",
+        body: formData,
+      });
+      const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string; provider?: string };
       if (!res.ok || !data.url) {
         notify("err", data.error || "Upload failed.");
       } else {
-        onUrl(data.url);
-        notify("ok", `Upload complete (${data.provider ?? "storage"}); save the profile/project to publish this URL.`);
+        await onUrl(data.url);
+        if (fieldKey !== "portrait" && fieldKey !== "cv") {
+          notify("ok", `Uploaded "${file.name}" (${data.provider ?? "storage"}); click Save Project to publish.`);
+        }
       }
     } catch {
       notify("err", "Network error during upload.");
@@ -214,6 +272,7 @@ export function AdminDashboard({
       if (editingId) {
         const res = await fetch(`/api/projects/${encodeURIComponent(editingId)}`, {
           method: "PATCH",
+          cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -234,6 +293,7 @@ export function AdminDashboard({
       } else {
         const res = await fetch("/api/projects", {
           method: "POST",
+          cache: "no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
@@ -262,6 +322,7 @@ export function AdminDashboard({
     try {
       const res = await fetch(`/api/projects/${encodeURIComponent(id)}`, {
         method: "DELETE",
+        cache: "no-store",
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
@@ -290,6 +351,7 @@ export function AdminDashboard({
     try {
       const res = await fetch("/api/projects/reorder", {
         method: "POST",
+        cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ orderedIds: updated.map((p) => p.id) }),
       });
@@ -315,6 +377,7 @@ export function AdminDashboard({
     try {
       const res = await fetch("/api/profile", {
         method: "PUT",
+        cache: "no-store",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(profile),
       });
@@ -703,28 +766,50 @@ export function AdminDashboard({
                   </div>
 
                   <div className="rounded-2xl border border-white/10 bg-[#0A0A0C] p-4 space-y-3">
-                    <label className="font-mono text-xs text-[#FCD34D]">
-                      CV URL or Direct PDF Upload
-                    </label>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="font-mono text-xs text-[#FCD34D]">
+                        CV URL or Direct PDF Upload
+                      </label>
+                      <Badge variant={profile.cvUrl?.trim() ? "cyan" : "muted"} className="font-mono text-[10px]">
+                        {profile.cvUrl?.trim() ? "Custom CV Active" : "Using /cv page"}
+                      </Badge>
+                    </div>
                     <div className="flex flex-col gap-3 sm:flex-row">
                       <Input
                         value={profile.cvUrl}
                         onChange={(e) =>
                           setProfile({ ...profile, cvUrl: e.target.value })
                         }
+                        disabled={isMediaBusy}
                         placeholder="/cv or https://.../pulak-soren-cv.pdf"
                       />
                       <label className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-[#06B6D4]/40 bg-[#06B6D4]/15 px-4 py-2 text-xs font-semibold text-[#06B6D4] hover:bg-[#06B6D4] hover:text-[#0A0A0C] cursor-pointer">
                         <Upload className="h-3.5 w-3.5" />
-                        {uploadingField === "cv" ? "Uploading..." : "Upload / Replace CV PDF"}
+                        {uploadingField === "cv"
+                          ? "Uploading..."
+                          : profile.cvUrl?.trim()
+                            ? "Replace CV PDF"
+                            : "Upload CV PDF"}
                         <input
                           type="file"
                           accept=".pdf,application/pdf"
-                          disabled={!usingDatabase}
+                          disabled={!usingDatabase || isMediaBusy}
                           className="hidden"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
-                            if (file) void handleFileUpload(file, (url) => setProfile((p) => ({ ...p, cvUrl: url })), "cv");
+                            if (file) {
+                              void handleFileUpload(
+                                file,
+                                async (url) => {
+                                  setProfile((p) => ({ ...p, cvUrl: url }));
+                                  await persistProfilePatch(
+                                    { cvUrl: url },
+                                    `CV "${file.name}" uploaded & saved to MongoDB.`
+                                  );
+                                },
+                                "cv"
+                              );
+                            }
                             e.currentTarget.value = "";
                           }}
                         />
@@ -745,35 +830,110 @@ export function AdminDashboard({
                           </a>
                         </>
                       )}
-                      <Button type="button" size="sm" variant="secondary" disabled={!profile.cvUrl} onClick={() => setProfile((p) => ({ ...p, cvUrl: "" }))}>
-                        <Trash2 className="h-3.5 w-3.5" /> Remove / Clear CV
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        disabled={!profile.cvUrl?.trim() || isMediaBusy || !usingDatabase}
+                        onClick={() =>
+                          void handleRemoveProfileMedia(
+                            "cvUrl",
+                            "cv",
+                            "CV link removed in MongoDB (reverted to /cv page)."
+                          )
+                        }
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        {removingField === "cv" ? "Removing..." : "Remove / Clear CV"}
                       </Button>
                     </div>
-                    <p className="text-xs text-gray-500">Clearing removes the saved link, not the stored file. An empty link uses the generated /cv résumé.</p>
+                    <p className="text-xs text-gray-500">Uploading or removing immediately updates MongoDB; an empty link cleanly uses the generated /cv résumé.</p>
                   </div>
 
                   <div className="rounded-2xl border border-white/10 bg-[#0A0A0C] p-4 space-y-3">
-                    <label className="font-mono text-xs text-[#FCD34D]">About Portrait</label>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="font-mono text-xs text-[#FCD34D]">About Portrait</label>
+                      <Badge variant={profile.portraitUrl?.trim() ? "cyan" : "muted"} className="font-mono text-[10px]">
+                        {profile.portraitUrl?.trim() ? "Portrait Active" : "Empty (Placeholder shown)"}
+                      </Badge>
+                    </div>
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                      <img src={profile.portraitUrl || "/images/pulak-soren.svg"} alt="Portrait preview" onError={(e) => { e.currentTarget.src = "/images/pulak-soren.svg"; }} className="h-36 w-28 rounded-xl border border-white/10 bg-[#141418] object-cover" />
+                      <div className="flex h-36 w-28 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-[#141418]">
+                        {profile.portraitUrl?.trim() ? (
+                          <img
+                            key={profile.portraitUrl}
+                            src={profile.portraitUrl}
+                            alt="Portrait preview"
+                            className="h-full w-full object-cover object-top"
+                          />
+                        ) : (
+                          <span className="px-2 text-center font-mono text-[10px] text-gray-500">
+                            No portrait set
+                          </span>
+                        )}
+                      </div>
                       <div className="min-w-0 flex-1 space-y-3">
-                        <Input value={profile.portraitUrl || ""} onChange={(e) => setProfile((p) => ({ ...p, portraitUrl: e.target.value }))} placeholder="https://... or /uploads/portrait.jpg" />
+                        <Input
+                          value={profile.portraitUrl || ""}
+                          disabled={isMediaBusy}
+                          onChange={(e) => setProfile((p) => ({ ...p, portraitUrl: e.target.value }))}
+                          placeholder="https://... or /uploads/portrait.jpg"
+                        />
                         <div className="flex flex-wrap gap-2">
                           <label className="inline-flex items-center justify-center gap-2 rounded-full border border-[#06B6D4]/40 bg-[#06B6D4]/15 px-4 py-2 text-xs font-semibold text-[#06B6D4] hover:bg-[#06B6D4] hover:text-[#0A0A0C] cursor-pointer">
                             <Upload className="h-3.5 w-3.5" />
-                            {uploadingField === "portrait" ? "Uploading..." : "Upload portrait"}
-                            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" disabled={!usingDatabase} className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleFileUpload(file, (url) => setProfile((p) => ({ ...p, portraitUrl: url })), "portrait"); e.currentTarget.value = ""; }} />
+                            {uploadingField === "portrait"
+                              ? "Uploading..."
+                              : profile.portraitUrl?.trim()
+                                ? "Replace Portrait"
+                                : "Upload Portrait"}
+                            <input
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp,image/gif,image/avif,image/svg+xml"
+                              disabled={!usingDatabase || isMediaBusy}
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  void handleFileUpload(
+                                    file,
+                                    async (url) => {
+                                      setProfile((p) => ({ ...p, portraitUrl: url }));
+                                      await persistProfilePatch(
+                                        { portraitUrl: url },
+                                        `Portrait "${file.name}" uploaded & saved to MongoDB.`
+                                      );
+                                    },
+                                    "portrait"
+                                  );
+                                }
+                                e.currentTarget.value = "";
+                              }}
+                            />
                           </label>
-                          <Button type="button" size="sm" variant="secondary" disabled={!profile.portraitUrl} onClick={() => setProfile((p) => ({ ...p, portraitUrl: "" }))}>
-                            <Trash2 className="h-3.5 w-3.5" /> Clear portrait
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="destructive"
+                            disabled={!profile.portraitUrl?.trim() || isMediaBusy || !usingDatabase}
+                            onClick={() =>
+                              void handleRemoveProfileMedia(
+                                "portraitUrl",
+                                "portrait",
+                                "About portrait removed from MongoDB."
+                              )
+                            }
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            {removingField === "portrait" ? "Removing..." : "Remove Portrait"}
                           </Button>
                         </div>
-                        <p className="text-xs text-gray-500">Changes publish after saving this profile. Clearing uses the default illustrated avatar.</p>
+                        <p className="text-xs text-gray-500">Upload, Replace, or Remove saves immediately to MongoDB and updates the main About section on reload.</p>
                       </div>
                     </div>
                   </div>
 
-                  <Button type="submit" disabled={saving || !usingDatabase}>
+                  <Button type="submit" disabled={saving || isMediaBusy || !usingDatabase}>
                     <Save className="h-4 w-4" />
                     {saving ? "Saving..." : "Save Bio & CV"}
                   </Button>
@@ -1159,21 +1319,35 @@ export function AdminDashboard({
                 const value = projectForm[field];
                 return (
                   <div key={field} className="space-y-2 rounded-xl border border-white/10 bg-[#0A0A0C] p-3">
-                    <label className="font-mono text-xs text-gray-300">{label}</label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="font-mono text-xs text-gray-300">{label}</label>
+                      <Badge variant={value ? "cyan" : "muted"} className="font-mono text-[10px]">
+                        {value ? "Set" : "Empty"}
+                      </Badge>
+                    </div>
                     <div className="flex items-center gap-3">
-                      <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#141418] text-[10px] text-gray-500">
-                        <img src={value || (field === "mockupImage" ? "/artworks/aroma-gold-mockup.svg" : "/artworks/aroma-gold-artwork.svg")} alt={`${label} preview`} onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = field === "mockupImage" ? "/artworks/aroma-gold-mockup.svg" : "/artworks/aroma-gold-artwork.svg"; }} className="h-full w-full object-cover" />
-                        {!value && <span className="absolute rounded bg-black/70 px-1.5 py-0.5">Fallback preview</span>}
+                      <div className="relative flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-[#141418] text-[10px] text-gray-500">
+                        {value ? (
+                          <img
+                            key={value}
+                            src={value}
+                            alt={`${label} preview`}
+                            onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = field === "mockupImage" ? "/artworks/aroma-gold-mockup.svg" : "/artworks/aroma-gold-artwork.svg"; }}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="px-1.5 text-center font-mono text-[10px] text-gray-500">Empty</span>
+                        )}
                       </div>
                       <div className="min-w-0 flex-1 space-y-2">
-                        <Input value={value} onChange={(e) => setProjectForm((p) => ({ ...p, [field]: e.target.value }))} placeholder="Paste image URL" />
+                        <Input value={value} disabled={isMediaBusy} onChange={(e) => setProjectForm((p) => ({ ...p, [field]: e.target.value }))} placeholder="Paste image URL" />
                         <div className="flex flex-wrap gap-2">
                           <label className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-[#1B1B21] px-3 py-2 text-xs hover:border-[#06B6D4] cursor-pointer">
-                            <Upload className="h-3.5 w-3.5" /> Replace / Upload
-                            <input type="file" accept="image/*" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleFileUpload(file, (url) => setProjectForm((p) => ({ ...p, [field]: url })), field); e.currentTarget.value = ""; }} />
+                            <Upload className="h-3.5 w-3.5" /> {uploadingField === field ? "Uploading..." : value ? "Replace" : "Upload"}
+                            <input type="file" accept="image/*" disabled={!usingDatabase || isMediaBusy} className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) void handleFileUpload(file, (url) => setProjectForm((p) => ({ ...p, [field]: url })), field); e.currentTarget.value = ""; }} />
                           </label>
-                          <Button type="button" size="sm" variant="secondary" disabled={!value} onClick={() => setProjectForm((p) => ({ ...p, [field]: "" }))}>
-                            <Trash2 className="h-3.5 w-3.5" /> Remove / Clear
+                          <Button type="button" size="sm" variant="destructive" disabled={!value || isMediaBusy} onClick={() => setProjectForm((p) => ({ ...p, [field]: "" }))}>
+                            <Trash2 className="h-3.5 w-3.5" /> Remove
                           </Button>
                         </div>
                       </div>
@@ -1283,7 +1457,7 @@ export function AdminDashboard({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={saving || !usingDatabase}>
+                <Button type="submit" disabled={saving || isMediaBusy || !usingDatabase}>
                   <Save className="h-4 w-4" />
                   {saving ? "Saving..." : "Save Project"}
                 </Button>

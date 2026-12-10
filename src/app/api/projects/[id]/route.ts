@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 import { isAdminAuthenticated } from "@/lib/auth";
 import { dbConnect } from "@/lib/db/connect";
 import { ProjectModel } from "@/lib/db/models/Project";
@@ -94,7 +97,10 @@ export async function PATCH(
     if (!updated) return NextResponse.json({ error: "Project not found." }, { status: 404 });
 
     revalidatePortfolio();
-    return NextResponse.json({ project: updated });
+    return NextResponse.json(
+      { project: updated },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err) {
     console.error("PATCH /api/projects/[id] error:", err);
     return NextResponse.json({ error: "Failed to update project. Check the supplied values and try again." }, { status: 500 });

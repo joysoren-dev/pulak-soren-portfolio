@@ -36,7 +36,7 @@ const ProfileSchema = new Schema<ProfileDTO>(
     portraitUrl: { type: String, default: "" },
     whatsapp: { type: String, required: true },
     email: { type: String, required: true },
-    cvUrl: { type: String, required: true },
+    cvUrl: { type: String, default: "/cv" },
     educationInstitution: { type: String, required: true },
     educationDegree: { type: String, required: true },
     socials: {

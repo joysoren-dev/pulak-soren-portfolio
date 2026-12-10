@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 import { isAdminAuthenticated } from "@/lib/auth";
 import { dbConnect } from "@/lib/db/connect";
 import { ProfileModel } from "@/lib/db/models/Profile";
 import { DEFAULT_PROFILE_SEED } from "@/lib/db/seed";
-import type { ProfileDTO } from "@/types/portfolio";
 
 const PROFILE_FIELDS = [
   "name", "title", "tagline", "experienceYears", "location", "availability", "bio",
@@ -17,7 +19,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function validProfileField(field: string, value: unknown): boolean {
-  if (["name", "title", "tagline", "location", "availability", "bio", "portraitUrl", "whatsapp", "email", "cvUrl", "educationInstitution", "educationDegree"].includes(field)) {
+  if (field === "portraitUrl" || field === "cvUrl") {
+    return value === null || typeof value === "string";
+  }
+  if (["name", "title", "tagline", "location", "availability", "bio", "whatsapp", "email", "educationInstitution", "educationDegree"].includes(field)) {
     return typeof value === "string";
   }
   if (field === "experienceYears") return typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -30,7 +35,10 @@ function validProfileField(field: string, value: unknown): boolean {
 export async function GET() {
   try {
     const data = await import("@/lib/db/seed").then(({ getPortfolioData }) => getPortfolioData());
-    return NextResponse.json({ profile: data.profile, usingDatabase: data.usingDatabase });
+    return NextResponse.json(
+      { profile: data.profile, usingDatabase: data.usingDatabase },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err) {
     console.error("GET /api/profile error:", err);
     return NextResponse.json({ error: "Failed to load profile." }, { status: 500 });
@@ -52,21 +60,35 @@ export async function PUT(request: Request) {
       return NextResponse.json({ error: "Profile update has no editable fields or contains invalid values." }, { status: 400 });
     }
 
+    const normalizedUpdates = Object.fromEntries(
+      Object.entries(updates).map(([field, value]) => [
+        field,
+        (field === "portraitUrl" || field === "cvUrl")
+          ? typeof value === "string"
+            ? value.trim()
+            : ""
+          : value,
+      ])
+    );
+
     const conn = await dbConnect();
     if (!conn) {
       return NextResponse.json({ error: "MongoDB is unavailable; profile changes were not saved." }, { status: 503 });
     }
 
     let existing = await ProfileModel.findOne();
-    if (!existing) existing = new ProfileModel({ ...DEFAULT_PROFILE_SEED, ...updates });
-    else Object.assign(existing, updates);
+    if (!existing) existing = new ProfileModel({ ...DEFAULT_PROFILE_SEED, ...normalizedUpdates });
+    else Object.assign(existing, normalizedUpdates);
     await existing.save();
 
     revalidatePath("/");
     revalidatePath("/admin");
     revalidatePath("/cv");
     revalidatePath("/work/[slug]", "page");
-    return NextResponse.json({ profile: existing });
+    return NextResponse.json(
+      { profile: existing.toObject() },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err) {
     console.error("PUT /api/profile error:", err);
     return NextResponse.json({ error: "Failed to update profile. Check the supplied values and try again." }, { status: 500 });

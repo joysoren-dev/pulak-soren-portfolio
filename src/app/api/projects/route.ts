@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
+
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 import { isAdminAuthenticated } from "@/lib/auth";
 import { dbConnect } from "@/lib/db/connect";
 import { ProjectModel } from "@/lib/db/models/Project";
@@ -13,7 +16,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export async function GET() {
   try {
     const data = await getPortfolioData();
-    return NextResponse.json({ projects: data.projects, usingDatabase: data.usingDatabase });
+    return NextResponse.json(
+      { projects: data.projects, usingDatabase: data.usingDatabase },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err) {
     console.error("GET /api/projects error:", err);
     return NextResponse.json({ error: "Failed to load projects." }, { status: 500 });

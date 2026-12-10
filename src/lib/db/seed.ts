@@ -1,3 +1,4 @@
+import { unstable_noStore as noStore } from "next/cache";
 import type { PortfolioProjectDTO, ProfileDTO } from "@/types/portfolio";
 import { dbConnect } from "@/lib/db/connect";
 import { ProfileModel } from "@/lib/db/models/Profile";
@@ -533,6 +534,7 @@ export async function getPortfolioData(): Promise<{
   projects: PortfolioProjectDTO[];
   usingDatabase: boolean;
 }> {
+  noStore();
   const conn = await dbConnect();
   if (!conn) {
     return {

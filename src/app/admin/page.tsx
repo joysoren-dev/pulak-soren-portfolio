@@ -5,6 +5,7 @@ import { getPortfolioData } from "@/lib/db/seed";
 import { AdminDashboard } from "@/components/admin/AdminDashboard";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function AdminPage() {
   const authed = await isAdminAuthenticated();
