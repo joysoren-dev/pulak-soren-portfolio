@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
   Expand,
@@ -11,6 +11,14 @@ import {
   Grid2x2,
   Layers,
 } from "lucide-react";
+import {
+  EDITORIAL_DURATIONS,
+  EDITORIAL_EASE,
+  EDITORIAL_SPRING,
+  EDITORIAL_VIEWPORT,
+  editorialCardHover,
+  editorialTap,
+} from "@/lib/motion";
 import {
   PROJECT_CATEGORIES,
   type PortfolioProjectDTO,
@@ -31,6 +39,7 @@ export function WorkExplorer({
   activeCategory,
   onSelectCategory,
 }: WorkExplorerProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [selectedVisual, setSelectedVisual] =
     useState<PortfolioProjectDTO | null>(null);
 
@@ -58,10 +67,10 @@ export function WorkExplorer({
     >
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={prefersReducedMotion ? false : { opacity: 0.01, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5 }}
+          viewport={EDITORIAL_VIEWPORT}
+          transition={{ duration: EDITORIAL_DURATIONS.base, ease: EDITORIAL_EASE }}
           className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"
         >
           <div className="max-w-2xl space-y-3">
@@ -114,7 +123,11 @@ export function WorkExplorer({
                 {isActive && (
                   <motion.span
                     layoutId="workCategoryPill"
-                    transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.1 }
+                        : EDITORIAL_SPRING
+                    }
                     className="absolute inset-0 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#FCD34D]"
                   />
                 )}
@@ -136,7 +149,7 @@ export function WorkExplorer({
 
         {/* Project Cards Grid */}
         <motion.div
-          layout
+          layout={!prefersReducedMotion}
           className="mt-10 grid grid-cols-1 gap-7 md:grid-cols-2 lg:grid-cols-3"
         >
           <AnimatePresence mode="popLayout">
@@ -145,13 +158,27 @@ export function WorkExplorer({
 
               return (
                 <motion.article
-                  layout
+                  layout={!prefersReducedMotion}
                   key={project.id}
-                  initial={{ opacity: 0, y: 18, scale: 0.97 }}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : { opacity: 0.01, y: 14, scale: 0.985 }
+                  }
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.32, delay: idx * 0.03 }}
-                  whileHover={{ y: -6 }}
+                  exit={
+                    prefersReducedMotion
+                      ? { opacity: 0 }
+                      : { opacity: 0.01, scale: 0.97 }
+                  }
+                  transition={{
+                    duration: EDITORIAL_DURATIONS.fast,
+                    delay: prefersReducedMotion ? 0 : Math.min(idx * 0.035, 0.2),
+                    ease: EDITORIAL_EASE,
+                  }}
+                  whileHover={
+                    prefersReducedMotion ? undefined : editorialCardHover
+                  }
                   className="group flex flex-col overflow-hidden rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-lg transition-colors hover:border-[#F59E0B]/60"
                 >
                   {isCaseStudy ? (
@@ -164,7 +191,7 @@ export function WorkExplorer({
                           src={project.mockupImage || "/artworks/aroma-gold-mockup.svg"}
                           onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/artworks/aroma-gold-mockup.svg"; }}
                           alt={project.title}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
                         />
                       </div>
                       <div className="absolute left-3.5 top-3.5 flex flex-wrap items-center gap-1.5">
@@ -204,7 +231,7 @@ export function WorkExplorer({
                           src={project.mockupImage || "/artworks/aroma-gold-mockup.svg"}
                           onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = "/artworks/aroma-gold-mockup.svg"; }}
                           alt={project.title}
-                          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
                         />
                       </div>
                       <div className="absolute left-3.5 top-3.5 flex items-center gap-1.5">
@@ -273,22 +300,32 @@ export function WorkExplorer({
                         </div>
 
                         {isCaseStudy ? (
-                          <Link
-                            href={`/work/${project.slug}`}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#FCD34D] px-3.5 py-1.5 text-xs font-bold text-[#0D0E12] transition-transform hover:scale-105"
+                          <motion.div
+                            whileTap={
+                              prefersReducedMotion ? undefined : editorialTap
+                            }
+                            className="shrink-0"
                           >
-                            Case Study
-                            <ArrowUpRight className="h-3.5 w-3.5" />
-                          </Link>
+                            <Link
+                              href={`/work/${project.slug}`}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-[#F59E0B] to-[#FCD34D] px-3.5 py-1.5 text-xs font-bold text-[#0D0E12] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-[1.03]"
+                            >
+                              Case Study
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </Link>
+                          </motion.div>
                         ) : (
-                          <button
+                          <motion.button
                             type="button"
+                            whileTap={
+                              prefersReducedMotion ? undefined : editorialTap
+                            }
                             onClick={() => setSelectedVisual(project)}
                             className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#06B6D4]/45 bg-[#06B6D4]/12 px-3.5 py-1.5 text-xs font-semibold text-[#0891B2] dark:text-[#22D3EE] transition-colors hover:bg-[#06B6D4] hover:text-[#0D0E12] cursor-pointer"
                           >
                             Inspect
                             <Expand className="h-3 w-3" />
-                          </button>
+                          </motion.button>
                         )}
                       </div>
                     </div>

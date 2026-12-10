@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   AnimatePresence,
   motion,
+  useReducedMotion,
   useScroll,
   useSpring,
 } from "framer-motion";
@@ -26,6 +27,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  EDITORIAL_DURATIONS,
+  EDITORIAL_EASE,
+  EDITORIAL_SPRING,
+} from "@/lib/motion";
 import type { ProjectCategory } from "@/types/portfolio";
 import { cn } from "@/lib/utils";
 
@@ -80,6 +86,7 @@ export function Navbar({
 }: NavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileCraftOpen, setMobileCraftOpen] = useState(true);
 
@@ -142,8 +149,8 @@ export function Navbar({
           className="group flex items-center gap-3 focus:outline-none"
         >
           <motion.div
-            whileHover={{ rotate: 90 }}
-            transition={{ type: "spring", stiffness: 260, damping: 18 }}
+            whileHover={prefersReducedMotion ? undefined : { rotate: 90 }}
+            transition={EDITORIAL_SPRING}
             className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--studio-border)] bg-[var(--studio-surface)] shadow-sm"
           >
             <div className="grid grid-cols-2 gap-0.5">
@@ -240,14 +247,14 @@ export function Navbar({
           <ThemeToggle />
 
           {isExternalCv ? (
-            <Button size="sm" asChild className="hidden sm:inline-flex">
+            <Button size="sm" asChild className="hidden sm:inline-flex active:scale-[0.985]">
               <a href={normalizedCvUrl} target="_blank" rel="noopener noreferrer" download={cvDownload}>
                 <Download className="h-3.5 w-3.5" />
                 Download CV
               </a>
             </Button>
           ) : (
-            <Button size="sm" asChild className="hidden sm:inline-flex">
+            <Button size="sm" asChild className="hidden sm:inline-flex active:scale-[0.985]">
               <Link href={normalizedCvUrl}>
                 <Download className="h-3.5 w-3.5" />
                 Download CV
@@ -259,7 +266,7 @@ export function Navbar({
             size="sm"
             variant="secondary"
             asChild
-            className="hidden sm:inline-flex"
+            className="hidden sm:inline-flex active:scale-[0.985]"
           >
             <Link href="/admin">
               <Lock className="h-3.5 w-3.5 text-[#06B6D4]" />
@@ -282,10 +289,17 @@ export function Navbar({
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
+            initial={prefersReducedMotion ? false : { opacity: 0.01, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.22 }}
+            exit={
+              prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, height: 0 }
+            }
+            transition={{
+              duration: EDITORIAL_DURATIONS.fast,
+              ease: EDITORIAL_EASE,
+            }}
             className="lg:hidden overflow-hidden border-t border-[var(--studio-border)] bg-[var(--studio-surface)]"
           >
             <div className="space-y-2 px-4 py-4">

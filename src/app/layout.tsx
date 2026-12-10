@@ -6,6 +6,7 @@ import {
   Syne,
 } from "next/font/google";
 import "./globals.css";
+import { MotionProvider } from "@/components/MotionProvider";
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
@@ -66,7 +67,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col bg-[var(--studio-bg)] text-[var(--studio-text)] selection:bg-[#F59E0B] selection:text-[#0D0E12]">
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

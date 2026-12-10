@@ -15,13 +15,12 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EDITORIAL_DURATIONS, EDITORIAL_EASE } from "@/lib/motion";
 import type { ProfileDTO } from "@/types/portfolio";
 
 interface AboutSectionProps {
   profile: ProfileDTO;
 }
-
-const EASE_EDITORIAL: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 function normalizeCvUrl(value?: string) {
   const url = value?.trim() ?? "";
@@ -237,7 +236,10 @@ export function AboutSection({ profile }: AboutSectionProps) {
                       whileHover={
                         prefersReducedMotion ? undefined : { scale: 1.035 }
                       }
-                      transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
+                      transition={{
+                        duration: EDITORIAL_DURATIONS.base,
+                        ease: EDITORIAL_EASE,
+                      }}
                       className="h-full w-full will-change-transform"
                     >
                       <img
@@ -327,7 +329,10 @@ export function AboutSection({ profile }: AboutSectionProps) {
                   <motion.div
                     key={skill.id}
                     whileHover={prefersReducedMotion ? undefined : { y: -3 }}
-                    transition={{ duration: 0.2 }}
+                    transition={{
+                      duration: EDITORIAL_DURATIONS.fast,
+                      ease: EDITORIAL_EASE,
+                    }}
                     className="rounded-2xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-4 space-y-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">

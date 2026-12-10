@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Briefcase,
   Check,
@@ -17,6 +17,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  EDITORIAL_DURATIONS,
+  EDITORIAL_EASE,
+  EDITORIAL_VIEWPORT,
+} from "@/lib/motion";
 import type { ProfileDTO } from "@/types/portfolio";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +30,7 @@ interface ContactSectionProps {
 }
 
 export function ContactSection({ profile }: ContactSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
   const [purpose, setPurpose] = useState<"client" | "hiring">("client");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -84,10 +90,10 @@ export function ContactSection({ profile }: ContactSectionProps) {
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
+            initial={prefersReducedMotion ? false : { opacity: 0.01, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-50px" }}
-            transition={{ duration: 0.5 }}
+            viewport={EDITORIAL_VIEWPORT}
+            transition={{ duration: EDITORIAL_DURATIONS.base, ease: EDITORIAL_EASE }}
             className="lg:col-span-5 space-y-6"
           >
             <Badge variant="default" className="font-mono text-[11px] uppercase">
@@ -198,10 +204,14 @@ export function ContactSection({ profile }: ContactSectionProps) {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
+            initial={prefersReducedMotion ? false : { opacity: 0.01, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-50px" }}
-            transition={{ duration: 0.5, delay: 0.1 }}
+            viewport={EDITORIAL_VIEWPORT}
+            transition={{
+              duration: EDITORIAL_DURATIONS.base,
+              delay: prefersReducedMotion ? 0 : 0.08,
+              ease: EDITORIAL_EASE,
+            }}
             className="lg:col-span-7"
           >
             <div className="rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-6 sm:p-8 shadow-xl">
@@ -342,7 +352,7 @@ export function ContactSection({ profile }: ContactSectionProps) {
                     <span className="font-mono text-[11px] text-[var(--studio-muted)]">
                       Typically replies within 24 hours.
                     </span>
-                    <Button type="submit" size="lg">
+                    <Button type="submit" size="lg" className="active:scale-[0.985]">
                       Send Inquiry
                       <Send className="h-4 w-4" />
                     </Button>

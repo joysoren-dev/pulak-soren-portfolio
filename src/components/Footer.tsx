@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
+import { EDITORIAL_DURATIONS, EDITORIAL_EASE } from "@/lib/motion";
 import type { ProfileDTO } from "@/types/portfolio";
 
 interface FooterProps {
@@ -10,6 +11,8 @@ interface FooterProps {
 }
 
 export function Footer({ profile }: FooterProps) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <footer className="bg-[var(--studio-surface)] text-[var(--studio-muted)] transition-colors">
       <div className="h-1 w-full bg-cmyk-bar" />
@@ -33,7 +36,14 @@ export function Footer({ profile }: FooterProps) {
               { label: "CV", href: profile.cvUrl || "/cv" },
               { label: "Admin", href: "/admin" },
             ].map((item) => (
-              <motion.div key={item.label} whileHover={{ y: -2 }}>
+              <motion.div
+                key={item.label}
+                whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+                transition={{
+                  duration: EDITORIAL_DURATIONS.micro,
+                  ease: EDITORIAL_EASE,
+                }}
+              >
                 <Link
                   href={item.href}
                   className="hover:text-[#F59E0B] transition-colors"

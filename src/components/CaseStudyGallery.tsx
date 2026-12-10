@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   Eye,
   Film,
@@ -12,6 +12,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { GalleryFrame } from "@/types/portfolio";
+import { EDITORIAL_DURATIONS, EDITORIAL_EASE } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 interface CaseStudyGalleryProps {
@@ -39,6 +40,7 @@ export function CaseStudyGallery({
 }: CaseStudyGalleryProps) {
   const activeVideoUrl = videoUrl?.trim() || mockupVideoUrl?.trim() || "";
   const hasVideo = Boolean(activeVideoUrl);
+  const prefersReducedMotion = useReducedMotion();
   const [activeId, setActiveId] = useState<string>(frames[0]?.id ?? "");
   const [zoomed, setZoomed] = useState(false);
 
@@ -63,7 +65,7 @@ export function CaseStudyGallery({
                   setZoomed(false);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
+                  "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all active:scale-[0.985] cursor-pointer",
                   isActive
                     ? "bg-gradient-to-r from-[#F59E0B] to-[#FCD34D] text-[#0D0E12]"
                     : "border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-text)] hover:border-[#F59E0B]"
@@ -83,7 +85,7 @@ export function CaseStudyGallery({
                 setZoomed(false);
               }}
               className={cn(
-                "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all cursor-pointer",
+                "inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold transition-all active:scale-[0.985] cursor-pointer",
                 isVideoSelected
                   ? "bg-gradient-to-r from-[#F43F5E] to-[#FB7185] text-white"
                   : "border border-[var(--studio-border)] bg-[var(--studio-surface)] text-[var(--studio-text)] hover:border-[#F43F5E]"
@@ -99,7 +101,7 @@ export function CaseStudyGallery({
           <button
             type="button"
             onClick={() => setZoomed((z) => !z)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--studio-text)] hover:border-[#06B6D4] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--studio-border)] bg-[var(--studio-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--studio-text)] hover:border-[#06B6D4] active:scale-[0.985] transition-transform cursor-pointer"
           >
             {zoomed ? (
               <>
@@ -136,10 +138,17 @@ export function CaseStudyGallery({
                   key={activeFrame.id}
                   src={activeFrame.src || (activeFrame.kind === "artwork" ? "/artworks/aroma-gold-artwork.svg" : "/artworks/aroma-gold-mockup.svg")}
                   alt={`${projectTitle} - ${activeFrame.title}`}
-                  initial={{ opacity: 0.4, scale: 0.98 }}
+                  initial={
+                    prefersReducedMotion
+                      ? { opacity: 1 }
+                      : { opacity: 0.4, scale: 0.985 }
+                  }
                   animate={{ opacity: 1, scale: zoomed ? 1.6 : 1 }}
                   exit={{ opacity: 0.4 }}
-                  transition={{ duration: 0.25 }}
+                  transition={{
+                    duration: EDITORIAL_DURATIONS.fast,
+                    ease: EDITORIAL_EASE,
+                  }}
                   onClick={() => setZoomed((z) => !z)}
                   onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = activeFrame.kind === "artwork" ? "/artworks/aroma-gold-artwork.svg" : "/artworks/aroma-gold-mockup.svg"; }}
                   className={cn(

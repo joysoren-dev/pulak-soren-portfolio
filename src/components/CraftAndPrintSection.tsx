@@ -3,9 +3,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { CheckCircle2, Cylinder, Layers, Ruler, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  EDITORIAL_DURATIONS,
+  EDITORIAL_EASE,
+  EDITORIAL_VIEWPORT,
+  editorialTap,
+} from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const SUBSTRATES = [
@@ -60,27 +66,46 @@ const SUBSTRATES = [
 
 export function CraftAndPrintSection() {
   const sectionRef = useRef<HTMLElement>(null);
+  const prefersReducedMotion = useReducedMotion();
   const [selectedId, setSelectedId] = useState(SUBSTRATES[0].id);
   const active = SUBSTRATES.find((s) => s.id === selectedId) ?? SUBSTRATES[0];
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
-    const ctx = gsap.context(() => {
-      gsap.from(".craft-pillar-card", {
-        y: 26,
-        opacity: 0,
-        duration: 0.55,
-        stagger: 0.12,
-        ease: "power2.out",
-        scrollTrigger: {
-          trigger: ".craft-pillars-grid",
-          start: "top 85%",
-          once: true,
-        },
-      });
-    }, sectionRef);
+    const mm = gsap.matchMedia();
 
-    return () => ctx.revert();
+    mm.add(
+      {
+        allowMotion: "(prefers-reduced-motion: no-preference)",
+        reduceMotion: "(prefers-reduced-motion: reduce)",
+      },
+      (context) => {
+        if (context.conditions?.reduceMotion) {
+          gsap.set(".craft-pillar-card", { clearProps: "opacity,transform" });
+          return;
+        }
+        gsap.fromTo(
+          ".craft-pillar-card",
+          { y: 20, opacity: 0.01 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: EDITORIAL_DURATIONS.base,
+            stagger: 0.09,
+            ease: "power3.out",
+            clearProps: "opacity,transform",
+            scrollTrigger: {
+              trigger: ".craft-pillars-grid",
+              start: "top 88%",
+              once: true,
+            },
+          }
+        );
+      },
+      sectionRef
+    );
+
+    return () => mm.revert();
   }, []);
 
   return (
@@ -91,10 +116,10 @@ export function CraftAndPrintSection() {
     >
       <div className="relative z-10 mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={prefersReducedMotion ? false : { opacity: 0.01, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5 }}
+          viewport={EDITORIAL_VIEWPORT}
+          transition={{ duration: EDITORIAL_DURATIONS.base, ease: EDITORIAL_EASE }}
           className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between"
         >
           <div className="max-w-2xl space-y-3">
@@ -134,7 +159,13 @@ export function CraftAndPrintSection() {
               ].map((ink) => (
                 <motion.div
                   key={ink.label}
-                  whileHover={{ y: -3, scale: 1.08 }}
+                  whileHover={
+                    prefersReducedMotion ? undefined : { y: -3, scale: 1.06 }
+                  }
+                  transition={{
+                    duration: EDITORIAL_DURATIONS.micro,
+                    ease: EDITORIAL_EASE,
+                  }}
                   className="flex flex-col items-center gap-1"
                 >
                   <span
@@ -158,7 +189,12 @@ export function CraftAndPrintSection() {
                 <motion.button
                   key={sub.id}
                   type="button"
-                  whileHover={{ x: 4 }}
+                  whileHover={prefersReducedMotion ? undefined : { x: 4 }}
+                  whileTap={prefersReducedMotion ? undefined : editorialTap}
+                  transition={{
+                    duration: EDITORIAL_DURATIONS.micro,
+                    ease: EDITORIAL_EASE,
+                  }}
                   onClick={() => setSelectedId(sub.id)}
                   className={cn(
                     "w-full rounded-2xl border p-4 text-left transition-all cursor-pointer",
@@ -190,9 +226,12 @@ export function CraftAndPrintSection() {
 
           <motion.div
             key={active.id}
-            initial={{ opacity: 0, y: 12 }}
+            initial={prefersReducedMotion ? false : { opacity: 0.01, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28 }}
+            transition={{
+              duration: EDITORIAL_DURATIONS.fast,
+              ease: EDITORIAL_EASE,
+            }}
             className="lg:col-span-7 rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-md"
           >
             <div className="space-y-4">
@@ -214,9 +253,15 @@ export function CraftAndPrintSection() {
                 {active.layers.map((layer, index) => (
                   <motion.div
                     key={layer.label}
-                    initial={{ opacity: 0, x: -10 }}
+                    initial={
+                      prefersReducedMotion ? false : { opacity: 0.01, x: -8 }
+                    }
                     animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: index * 0.05 }}
+                    transition={{
+                      delay: prefersReducedMotion ? 0 : index * 0.04,
+                      duration: EDITORIAL_DURATIONS.fast,
+                      ease: EDITORIAL_EASE,
+                    }}
                     className="flex items-center justify-between rounded-xl border border-[var(--studio-border)] bg-[var(--studio-elevated)] px-4 py-3"
                   >
                     <div className="flex items-center gap-3">

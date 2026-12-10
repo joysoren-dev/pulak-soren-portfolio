@@ -1,9 +1,15 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { CheckCircle2, Layers, Sparkles } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import {
+  EDITORIAL_DURATIONS,
+  EDITORIAL_EASE,
+  EDITORIAL_VIEWPORT,
+  editorialCardHover,
+} from "@/lib/motion";
 import type { ServiceItem } from "@/types/portfolio";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +18,8 @@ interface ServicesSectionProps {
 }
 
 export function ServicesSection({ services }: ServicesSectionProps) {
+  const prefersReducedMotion = useReducedMotion();
+
   return (
     <section
       id="services"
@@ -19,10 +27,10 @@ export function ServicesSection({ services }: ServicesSectionProps) {
     >
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={prefersReducedMotion ? false : { opacity: 0.01, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.5 }}
+          viewport={EDITORIAL_VIEWPORT}
+          transition={{ duration: EDITORIAL_DURATIONS.base, ease: EDITORIAL_EASE }}
           className="max-w-2xl space-y-3"
         >
           <Badge variant="default" className="font-mono text-[11px] uppercase">
@@ -49,11 +57,19 @@ export function ServicesSection({ services }: ServicesSectionProps) {
             return (
               <motion.div
                 key={service.id}
-                initial={{ opacity: 0, y: 18 }}
+                initial={
+                  prefersReducedMotion ? false : { opacity: 0.01, y: 14 }
+                }
                 whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-40px" }}
-                transition={{ duration: 0.4, delay: idx * 0.08 }}
-                whileHover={{ y: -5 }}
+                viewport={EDITORIAL_VIEWPORT}
+                transition={{
+                  duration: EDITORIAL_DURATIONS.base,
+                  delay: prefersReducedMotion ? 0 : idx * 0.06,
+                  ease: EDITORIAL_EASE,
+                }}
+                whileHover={
+                  prefersReducedMotion ? undefined : editorialCardHover
+                }
                 className={cn(
                   "rounded-3xl border border-[var(--studio-border)] bg-[var(--studio-surface)] p-6 sm:p-8 shadow-sm transition-colors",
                   isCyan
