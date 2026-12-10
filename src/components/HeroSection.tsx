@@ -230,7 +230,7 @@ export function HeroSection({ profile, projects }: HeroSectionProps) {
               </motion.div>
               <motion.div whileHover={{ y: -3 }} transition={{ duration: 0.2 }}>
                 <div className="font-[family-name:var(--font-serif)] text-3xl sm:text-4xl text-[#0891B2] dark:text-[#22D3EE]">
-                  6–9 Color
+                  1-10 Color
                 </div>
                 <div className="mt-1 text-xs text-[var(--studio-muted)]">
                   Cylinder Separations
