@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { createHash } from "node:crypto";
 import { isAdminAuthenticated } from "@/lib/auth";
+import {
+  deleteCloudinaryAssetByUrl,
+  getCloudinaryConfig,
+  uploadToCloudinary,
+} from "@/lib/cloudinary";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -79,45 +83,35 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "SVG failed safety validation (disallowed scripts or attributes)." }, { status: 400 });
     }
 
-    const cloudName = process.env.CLOUDINARY_CLOUD_NAME?.trim();
-    const apiKey = process.env.CLOUDINARY_API_KEY?.trim();
-    const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim();
-    const cloudinaryConfigured = Boolean(cloudName && apiKey && apiSecret);
+    const cloudinaryConfig = getCloudinaryConfig();
 
-    if ((process.env.VERCEL === "1" || process.env.NODE_ENV === "production") && !cloudinaryConfigured) {
+    if ((process.env.VERCEL === "1" || process.env.NODE_ENV === "production") && !cloudinaryConfig) {
       return NextResponse.json({ error: "Durable uploads require CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET in production. Paste a hosted media URL or configure Cloudinary." }, { status: 503 });
     }
 
-    if (cloudinaryConfigured) {
-      const timestamp = Math.floor(Date.now() / 1000).toString();
-      const folder = "pulak-soren-portfolio";
-      const signatureBase = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-      const signature = createHash("sha1").update(signatureBase).digest("hex");
-      const cloudForm = new FormData();
-      cloudForm.append("file", file);
-      cloudForm.append("api_key", apiKey!);
-      cloudForm.append("timestamp", timestamp);
-      cloudForm.append("folder", folder);
-      cloudForm.append("signature", signature);
-
-      const resourceType = mime.startsWith("video/") ? "video" : mime === "application/pdf" ? "raw" : "image";
-      const uploadRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`, { method: "POST", body: cloudForm });
-      const data = (await uploadRes.json().catch(() => ({}))) as {
-        secure_url?: string;
-        error?: { message?: string };
-      };
-      if (!uploadRes.ok) {
-        console.error("Cloudinary upload failed:", uploadRes.status, data.error?.message);
+    if (cloudinaryConfig) {
+      try {
+        const uploaded = await uploadToCloudinary(file, mime, cloudinaryConfig);
         return NextResponse.json(
-          { error: data.error?.message || "Cloudinary upload failed. Check its configuration and try again." },
-          { status: 502 }
+          {
+            url: uploaded.url,
+            publicId: uploaded.publicId,
+            resourceType: uploaded.resourceType,
+            provider: "cloudinary",
+          },
+          { headers: { "Cache-Control": "no-store, max-age=0" } }
+        );
+      } catch (cloudErr) {
+        const message =
+          cloudErr instanceof Error
+            ? cloudErr.message
+            : "Cloudinary upload failed.";
+        console.error("POST /api/upload Cloudinary error:", message);
+        return NextResponse.json(
+          { error: message },
+          { status: 502, headers: { "Cache-Control": "no-store, max-age=0" } }
         );
       }
-      if (!data.secure_url) return NextResponse.json({ error: "Cloudinary did not return a file URL." }, { status: 502 });
-      return NextResponse.json(
-        { url: data.secure_url, provider: "cloudinary" },
-        { headers: { "Cache-Control": "no-store, max-age=0" } }
-      );
     }
 
     // Persistent local files are permitted only for development; production/serverless was rejected above.
@@ -129,7 +123,10 @@ export async function POST(request: Request) {
       await fs.writeFile(path.join(uploadDir, filename), Buffer.from(await file.arrayBuffer()), { flag: "wx" });
     } catch (writeErr) {
       console.error("Local upload write failed:", writeErr);
-      return NextResponse.json({ error: "Failed to write uploaded file to public/uploads." }, { status: 500 });
+      return NextResponse.json(
+        { error: "Failed to write uploaded file to public/uploads." },
+        { status: 500, headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
     }
     return NextResponse.json(
       { url: `/uploads/${filename}`, provider: "local-fallback" },
@@ -137,6 +134,38 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     console.error("POST /api/upload error:", err);
-    return NextResponse.json({ error: "File upload failed." }, { status: 500 });
+    return NextResponse.json(
+      { error: "File upload failed." },
+      { status: 500, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  }
+}
+
+export async function DELETE(request: Request) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const body = (await request.json().catch(() => ({}))) as { url?: unknown };
+    const url = typeof body.url === "string" ? body.url.trim() : "";
+    if (!url) {
+      return NextResponse.json(
+        { error: "Expected a media url to delete." },
+        { status: 400, headers: { "Cache-Control": "no-store, max-age=0" } }
+      );
+    }
+
+    const result = await deleteCloudinaryAssetByUrl(url);
+    return NextResponse.json(
+      { ok: true, cloudinary: result },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
+  } catch (err) {
+    console.error("DELETE /api/upload error:", err);
+    return NextResponse.json(
+      { error: "Failed to process media removal." },
+      { status: 500, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   }
 }

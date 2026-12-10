@@ -583,11 +583,18 @@ export function AdminDashboard({
                           </div>
                         </TableCell>
                         <TableCell>
-                          <img
-                            src={proj.mockupImage}
-                            alt={proj.title}
-                            className="h-12 w-16 rounded-lg object-cover border border-white/10 bg-[#0A0A0C]"
-                          />
+                          {proj.mockupImage ? (
+                            <img
+                              key={proj.mockupImage}
+                              src={proj.mockupImage}
+                              alt={proj.title}
+                              className="h-12 w-16 rounded-lg object-cover border border-white/10 bg-[#0A0A0C]"
+                            />
+                          ) : (
+                            <div className="flex h-12 w-16 items-center justify-center rounded-lg border border-white/10 bg-[#0A0A0C] font-mono text-[9px] text-gray-500">
+                              No image
+                            </div>
+                          )}
                         </TableCell>
                         <TableCell>
                           <div className="font-semibold text-white">

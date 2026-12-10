@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 import { isAdminAuthenticated } from "@/lib/auth";
+import { deleteCloudinaryAssetByUrl } from "@/lib/cloudinary";
 import { dbConnect } from "@/lib/db/connect";
 import { ProjectModel } from "@/lib/db/models/Project";
 import { PROJECT_CATEGORIES, type PortfolioProjectDTO } from "@/types/portfolio";
@@ -42,6 +43,32 @@ function invalidProjectField(field: string, value: unknown): boolean {
     default:
       return false;
   }
+}
+
+function collectProjectMediaUrls(project: {
+  mockupImage?: string;
+  artworkImage?: string;
+  videoUrl?: string;
+  mockupVideoUrl?: string;
+  gallery?: Array<{ src?: string }>;
+}): string[] {
+  const urls: string[] = [];
+  for (const val of [
+    project.mockupImage,
+    project.artworkImage,
+    project.videoUrl,
+    project.mockupVideoUrl,
+  ]) {
+    if (typeof val === "string" && val.trim()) urls.push(val.trim());
+  }
+  if (Array.isArray(project.gallery)) {
+    for (const frame of project.gallery) {
+      if (typeof frame?.src === "string" && frame.src.trim()) {
+        urls.push(frame.src.trim());
+      }
+    }
+  }
+  return Array.from(new Set(urls));
 }
 
 function revalidatePortfolio() {
@@ -89,12 +116,22 @@ export async function PATCH(
     }
 
     const { id } = await context.params;
+    const existing = await ProjectModel.findOne({ $or: [{ id }, { slug: id }] });
+    if (!existing) return NextResponse.json({ error: "Project not found." }, { status: 404 });
+    const previousUrls = collectProjectMediaUrls(existing);
+
     const updated = await ProjectModel.findOneAndUpdate(
       { $or: [{ id }, { slug: id }] },
       { $set: updates },
       { new: true, runValidators: true }
     );
     if (!updated) return NextResponse.json({ error: "Project not found." }, { status: 404 });
+
+    const retainedUrls = new Set(collectProjectMediaUrls(updated));
+    const removedUrls = previousUrls.filter((u) => !retainedUrls.has(u));
+    if (removedUrls.length > 0) {
+      await Promise.allSettled(removedUrls.map((u) => deleteCloudinaryAssetByUrl(u)));
+    }
 
     revalidatePortfolio();
     return NextResponse.json(
@@ -124,8 +161,16 @@ export async function DELETE(
     const deleted = await ProjectModel.findOneAndDelete({ $or: [{ id }, { slug: id }] });
     if (!deleted) return NextResponse.json({ error: "Project not found." }, { status: 404 });
 
+    const deletedUrls = collectProjectMediaUrls(deleted);
+    if (deletedUrls.length > 0) {
+      await Promise.allSettled(deletedUrls.map((u) => deleteCloudinaryAssetByUrl(u)));
+    }
+
     revalidatePortfolio();
-    return NextResponse.json({ ok: true });
+    return NextResponse.json(
+      { ok: true },
+      { headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (err) {
     console.error("DELETE /api/projects/[id] error:", err);
     return NextResponse.json({ error: "Failed to delete project." }, { status: 500 });

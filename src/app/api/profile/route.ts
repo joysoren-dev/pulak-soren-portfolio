@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 import { isAdminAuthenticated } from "@/lib/auth";
+import { deleteCloudinaryAssetByUrl } from "@/lib/cloudinary";
 import { dbConnect } from "@/lib/db/connect";
 import { ProfileModel } from "@/lib/db/models/Profile";
 import { DEFAULT_PROFILE_SEED } from "@/lib/db/seed";
@@ -77,9 +78,25 @@ export async function PUT(request: Request) {
     }
 
     let existing = await ProfileModel.findOne();
+    const previousMedia = existing
+      ? [existing.portraitUrl, existing.cvUrl].filter(
+          (u): u is string => Boolean(u && u.trim())
+        )
+      : [];
+
     if (!existing) existing = new ProfileModel({ ...DEFAULT_PROFILE_SEED, ...normalizedUpdates });
     else Object.assign(existing, normalizedUpdates);
     await existing.save();
+
+    const retainedMedia = new Set(
+      [existing.portraitUrl, existing.cvUrl].filter(
+        (u): u is string => Boolean(u && u.trim())
+      )
+    );
+    const removedUrls = previousMedia.filter((u) => !retainedMedia.has(u));
+    if (removedUrls.length > 0) {
+      await Promise.allSettled(removedUrls.map((u) => deleteCloudinaryAssetByUrl(u)));
+    }
 
     revalidatePath("/");
     revalidatePath("/admin");
